@@ -12,6 +12,7 @@ import java.io.Serializable;
 public class ApiKeyMetadata implements Serializable {
 
     private Long id;
+    private Long ownerId;
     private String keyHash;
     private String tier;
     private String[] scopes;

@@ -3,6 +3,7 @@ package com.gateway.auth.security;
 import com.gateway.apikey.service.ApiKeyService;
 import com.gateway.auth.filter.ApiKeyAuthFilter;
 import com.gateway.auth.filter.ScopeValidationFilter;
+import com.gateway.auth.service.PreAuthThrottleService;
 import com.gateway.ratelimit.filter.RateLimitFilter;
 import com.gateway.ratelimit.service.RateLimitService;
 import com.gateway.ratelimit.service.TierService;
@@ -22,13 +23,16 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 public class SecurityConfig {
 
     private final ApiKeyService apiKeyService;
+    private final PreAuthThrottleService preAuthThrottleService;
     private final RateLimitService rateLimitService;
     private final TierService tierService;
 
     public SecurityConfig(ApiKeyService apiKeyService,
+                          PreAuthThrottleService preAuthThrottleService,
                           RateLimitService rateLimitService,
                           TierService tierService) {
         this.apiKeyService = apiKeyService;
+        this.preAuthThrottleService = preAuthThrottleService;
         this.rateLimitService = rateLimitService;
         this.tierService = tierService;
     }
@@ -53,7 +57,7 @@ public class SecurityConfig {
 
         // Instantiate filters directly here. DO NOT make them @Beans.
         // This prevents Spring Boot from globally registering them with Tomcat.
-        ApiKeyAuthFilter apiKeyAuthFilter = new ApiKeyAuthFilter(apiKeyService);
+        ApiKeyAuthFilter apiKeyAuthFilter = new ApiKeyAuthFilter(apiKeyService, preAuthThrottleService);
         ScopeValidationFilter scopeValidationFilter = new ScopeValidationFilter();
         RateLimitFilter rateLimitFilter = new RateLimitFilter(rateLimitService, tierService);
 

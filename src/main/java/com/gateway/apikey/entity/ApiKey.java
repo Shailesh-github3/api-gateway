@@ -20,7 +20,7 @@ public class ApiKey {
     @Column(name = "owner_id", nullable = false)
     private Long ownerId;
 
-    @Column(name = "key_prefix", nullable = false, length = 12)
+    @Column(name = "key_prefix", nullable = false, length = 20)
     private String keyPrefix;
 
     @Column(name = "key_hash", nullable = false, length = 64)

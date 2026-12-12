@@ -1,0 +1,13 @@
+scenario,timestamp,container,cpu_perc,mem_usage,mem_perc
+idle,1797072145.36,api-gateway-app,3.34,325MiB / 7.603GiB,4.17
+idle,1797072145.36,api-gateway-redis,0.98,10.74MiB / 7.603GiB,0.14
+idle,1797072145.36,api-gateway-db,0.26,301.1MiB / 7.603GiB,3.87
+idle,1797072148.751,api-gateway-app,0.91,310.2MiB / 7.603GiB,3.99
+idle,1797072148.751,api-gateway-redis,1.06,10.79MiB / 7.603GiB,0.14
+idle,1797072148.751,api-gateway-db,4.22,300.9MiB / 7.603GiB,3.86
+idle,1797072151.928,api-gateway-app,0.29,310.2MiB / 7.603GiB,3.99
+idle,1797072151.928,api-gateway-redis,0.90,10.49MiB / 7.603GiB,0.13
+idle,1797072151.928,api-gateway-db,0.25,301.1MiB / 7.603GiB,3.87
+idle,1797072154.999,api-gateway-app,0.39,310.2MiB / 7.603GiB,3.98
+idle,1797072154.999,api-gateway-redis,1.05,10.66MiB / 7.603GiB,0.14
+idle,1797072154.999,api-gateway-db,0.23,300.9MiB / 7.603GiB,3.86

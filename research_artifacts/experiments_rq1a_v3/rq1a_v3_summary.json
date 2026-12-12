@@ -1,0 +1,1070 @@
+{
+  "FAIL_CLOSED": {
+    "runs": [
+      {
+        "run": 1,
+        "total_n": 1140,
+        "baseline": {
+          "n": 544,
+          "http_200": 544,
+          "http_429": 0,
+          "http_503": 0,
+          "timeout_0": 0,
+          "availability_pct": 100.0,
+          "p50_ms": 16.58,
+          "p95_ms": 49.2,
+          "p99_ms": 118.31
+        },
+        "in_fault": {
+          "n": 20,
+          "http_200": 0,
+          "http_429": 0,
+          "http_503": 15,
+          "timeout_0": 5,
+          "availability_pct": 0.0,
+          "p50_ms": 6736.16,
+          "p95_ms": 8000.57,
+          "p99_ms": 8001.57
+        },
+        "cross_start": {
+          "n": 10,
+          "http_200": 0,
+          "http_429": 0,
+          "http_503": 6,
+          "timeout_0": 4,
+          "availability_pct": 0.0,
+          "p50_ms": 6647.54,
+          "p95_ms": 8002.61,
+          "p99_ms": 8003.29
+        },
+        "cross_recovery": {
+          "n": 5,
+          "http_200": 5,
+          "http_429": 0,
+          "http_503": 0,
+          "timeout_0": 0,
+          "availability_pct": 100.0,
+          "p50_ms": 1293.93,
+          "p95_ms": 1699.47,
+          "p99_ms": 1707.9
+        },
+        "recovery": {
+          "n": 561,
+          "http_200": 561,
+          "http_429": 0,
+          "http_503": 0,
+          "timeout_0": 0,
+          "availability_pct": 100.0,
+          "p50_ms": 14.5,
+          "p95_ms": 28.64,
+          "p99_ms": 44.08
+        }
+      },
+      {
+        "run": 2,
+        "total_n": 1156,
+        "baseline": {
+          "n": 562,
+          "http_200": 562,
+          "http_429": 0,
+          "http_503": 0,
+          "timeout_0": 0,
+          "availability_pct": 100.0,
+          "p50_ms": 15.07,
+          "p95_ms": 31.64,
+          "p99_ms": 49.73
+        },
+        "in_fault": {
+          "n": 16,
+          "http_200": 0,
+          "http_429": 0,
+          "http_503": 10,
+          "timeout_0": 6,
+          "availability_pct": 0.0,
+          "p50_ms": 7144.37,
+          "p95_ms": 8002.17,
+          "p99_ms": 8003.06
+        },
+        "cross_start": {
+          "n": 10,
+          "http_200": 0,
+          "http_429": 0,
+          "http_503": 4,
+          "timeout_0": 6,
+          "availability_pct": 0.0,
+          "p50_ms": 7999.95,
+          "p95_ms": 8001.11,
+          "p99_ms": 8001.12
+        },
+        "cross_recovery": {
+          "n": 6,
+          "http_200": 4,
+          "http_429": 0,
+          "http_503": 2,
+          "timeout_0": 0,
+          "availability_pct": 66.67,
+          "p50_ms": 1265.09,
+          "p95_ms": 6522.75,
+          "p99_ms": 6522.75
+        },
+        "recovery": {
+          "n": 562,
+          "http_200": 562,
+          "http_429": 0,
+          "http_503": 0,
+          "timeout_0": 0,
+          "availability_pct": 100.0,
+          "p50_ms": 13.06,
+          "p95_ms": 25.55,
+          "p99_ms": 32.7
+        }
+      },
+      {
+        "run": 3,
+        "total_n": 1165,
+        "baseline": {
+          "n": 570,
+          "http_200": 570,
+          "http_429": 0,
+          "http_503": 0,
+          "timeout_0": 0,
+          "availability_pct": 100.0,
+          "p50_ms": 12.98,
+          "p95_ms": 24.82,
+          "p99_ms": 40.79
+        },
+        "in_fault": {
+          "n": 16,
+          "http_200": 0,
+          "http_429": 0,
+          "http_503": 10,
+          "timeout_0": 6,
+          "availability_pct": 0.0,
+          "p50_ms": 7145.77,
+          "p95_ms": 8000.14,
+          "p99_ms": 8000.77
+        },
+        "cross_start": {
+          "n": 10,
+          "http_200": 0,
+          "http_429": 0,
+          "http_503": 4,
+          "timeout_0": 6,
+          "availability_pct": 0.0,
+          "p50_ms": 8000.38,
+          "p95_ms": 8000.92,
+          "p99_ms": 8000.97
+        },
+        "cross_recovery": {
+          "n": 6,
+          "http_200": 4,
+          "http_429": 0,
+          "http_503": 2,
+          "timeout_0": 0,
+          "availability_pct": 66.67,
+          "p50_ms": 1305.38,
+          "p95_ms": 6525.39,
+          "p99_ms": 6525.73
+        },
+        "recovery": {
+          "n": 563,
+          "http_200": 563,
+          "http_429": 0,
+          "http_503": 0,
+          "timeout_0": 0,
+          "availability_pct": 100.0,
+          "p50_ms": 12.53,
+          "p95_ms": 24.48,
+          "p99_ms": 36.0
+        }
+      },
+      {
+        "run": 4,
+        "total_n": 1168,
+        "baseline": {
+          "n": 569,
+          "http_200": 569,
+          "http_429": 0,
+          "http_503": 0,
+          "timeout_0": 0,
+          "availability_pct": 100.0,
+          "p50_ms": 12.97,
+          "p95_ms": 24.01,
+          "p99_ms": 35.69
+        },
+        "in_fault": {
+          "n": 20,
+          "http_200": 0,
+          "http_429": 0,
+          "http_503": 15,
+          "timeout_0": 5,
+          "availability_pct": 0.0,
+          "p50_ms": 6781.56,
+          "p95_ms": 7999.86,
+          "p99_ms": 8000.33
+        },
+        "cross_start": {
+          "n": 10,
+          "http_200": 0,
+          "http_429": 0,
+          "http_503": 7,
+          "timeout_0": 3,
+          "availability_pct": 0.0,
+          "p50_ms": 6556.04,
+          "p95_ms": 8000.98,
+          "p99_ms": 8001.04
+        },
+        "cross_recovery": {
+          "n": 5,
+          "http_200": 5,
+          "http_429": 0,
+          "http_503": 0,
+          "timeout_0": 0,
+          "availability_pct": 100.0,
+          "p50_ms": 1495.13,
+          "p95_ms": 1559.3,
+          "p99_ms": 1561.93
+        },
+        "recovery": {
+          "n": 564,
+          "http_200": 564,
+          "http_429": 0,
+          "http_503": 0,
+          "timeout_0": 0,
+          "availability_pct": 100.0,
+          "p50_ms": 11.97,
+          "p95_ms": 24.04,
+          "p99_ms": 37.32
+        }
+      },
+      {
+        "run": 5,
+        "total_n": 1169,
+        "baseline": {
+          "n": 570,
+          "http_200": 570,
+          "http_429": 0,
+          "http_503": 0,
+          "timeout_0": 0,
+          "availability_pct": 100.0,
+          "p50_ms": 12.31,
+          "p95_ms": 26.34,
+          "p99_ms": 35.08
+        },
+        "in_fault": {
+          "n": 18,
+          "http_200": 0,
+          "http_429": 0,
+          "http_503": 13,
+          "timeout_0": 5,
+          "availability_pct": 0.0,
+          "p50_ms": 7019.55,
+          "p95_ms": 8000.43,
+          "p99_ms": 8000.71
+        },
+        "cross_start": {
+          "n": 10,
+          "http_200": 0,
+          "http_429": 0,
+          "http_503": 4,
+          "timeout_0": 6,
+          "availability_pct": 0.0,
+          "p50_ms": 8000.49,
+          "p95_ms": 8001.21,
+          "p99_ms": 8001.38
+        },
+        "cross_recovery": {
+          "n": 7,
+          "http_200": 5,
+          "http_429": 0,
+          "http_503": 2,
+          "timeout_0": 0,
+          "availability_pct": 71.43,
+          "p50_ms": 1316.63,
+          "p95_ms": 6524.26,
+          "p99_ms": 6524.76
+        },
+        "recovery": {
+          "n": 564,
+          "http_200": 564,
+          "http_429": 0,
+          "http_503": 0,
+          "timeout_0": 0,
+          "availability_pct": 100.0,
+          "p50_ms": 11.92,
+          "p95_ms": 21.55,
+          "p99_ms": 33.48
+        }
+      }
+    ],
+    "run_in_fault_avail_mean": 0.0,
+    "run_in_fault_avail_std": 0.0,
+    "pooled_baseline": {
+      "n": 2815,
+      "http_200": 2815,
+      "http_429": 0,
+      "http_503": 0,
+      "timeout_0": 0,
+      "availability_pct": 100.0,
+      "p50_ms": 13.7,
+      "p95_ms": 32.76,
+      "p99_ms": 53.51
+    },
+    "pooled_in_fault": {
+      "n": 90,
+      "http_200": 0,
+      "http_429": 0,
+      "http_503": 63,
+      "timeout_0": 27,
+      "availability_pct": 0.0,
+      "p50_ms": 7020.97,
+      "p95_ms": 8000.66,
+      "p99_ms": 8001.98
+    },
+    "pooled_cross_start": {
+      "n": 50,
+      "http_200": 0,
+      "http_429": 0,
+      "http_503": 25,
+      "timeout_0": 25,
+      "availability_pct": 0.0,
+      "p50_ms": 7810.39,
+      "p95_ms": 8001.29,
+      "p99_ms": 8002.53
+    },
+    "pooled_cross_recovery": {
+      "n": 29,
+      "http_200": 23,
+      "http_429": 0,
+      "http_503": 6,
+      "timeout_0": 0,
+      "availability_pct": 79.31,
+      "p50_ms": 1293.93,
+      "p95_ms": 6524.59,
+      "p99_ms": 6525.55
+    },
+    "pooled_recovery": {
+      "n": 2814,
+      "http_200": 2814,
+      "http_429": 0,
+      "http_503": 0,
+      "timeout_0": 0,
+      "availability_pct": 100.0,
+      "p50_ms": 12.75,
+      "p95_ms": 25.57,
+      "p99_ms": 37.2
+    }
+  },
+  "FAIL_OPEN": {
+    "runs": [
+      {
+        "run": 1,
+        "total_n": 1149,
+        "baseline": {
+          "n": 550,
+          "http_200": 550,
+          "http_429": 0,
+          "http_503": 0,
+          "timeout_0": 0,
+          "availability_pct": 100.0,
+          "p50_ms": 18.18,
+          "p95_ms": 42.31,
+          "p99_ms": 92.44
+        },
+        "in_fault": {
+          "n": 22,
+          "http_200": 18,
+          "http_429": 0,
+          "http_503": 0,
+          "timeout_0": 4,
+          "availability_pct": 81.82,
+          "p50_ms": 6749.69,
+          "p95_ms": 8000.97,
+          "p99_ms": 8000.98
+        },
+        "cross_start": {
+          "n": 10,
+          "http_200": 7,
+          "http_429": 0,
+          "http_503": 0,
+          "timeout_0": 3,
+          "availability_pct": 70.0,
+          "p50_ms": 6579.33,
+          "p95_ms": 8002.32,
+          "p99_ms": 8002.85
+        },
+        "cross_recovery": {
+          "n": 6,
+          "http_200": 6,
+          "http_429": 0,
+          "http_503": 0,
+          "timeout_0": 0,
+          "availability_pct": 100.0,
+          "p50_ms": 1608.57,
+          "p95_ms": 2438.94,
+          "p99_ms": 2473.47
+        },
+        "recovery": {
+          "n": 561,
+          "http_200": 561,
+          "http_429": 0,
+          "http_503": 0,
+          "timeout_0": 0,
+          "availability_pct": 100.0,
+          "p50_ms": 15.42,
+          "p95_ms": 26.35,
+          "p99_ms": 38.89
+        }
+      },
+      {
+        "run": 2,
+        "total_n": 1160,
+        "baseline": {
+          "n": 563,
+          "http_200": 563,
+          "http_429": 0,
+          "http_503": 0,
+          "timeout_0": 0,
+          "availability_pct": 100.0,
+          "p50_ms": 13.2,
+          "p95_ms": 28.8,
+          "p99_ms": 39.98
+        },
+        "in_fault": {
+          "n": 20,
+          "http_200": 15,
+          "http_429": 0,
+          "http_503": 0,
+          "timeout_0": 5,
+          "availability_pct": 75.0,
+          "p50_ms": 7002.61,
+          "p95_ms": 8001.72,
+          "p99_ms": 8001.82
+        },
+        "cross_start": {
+          "n": 10,
+          "http_200": 5,
+          "http_429": 0,
+          "http_503": 0,
+          "timeout_0": 5,
+          "availability_pct": 50.0,
+          "p50_ms": 7875.49,
+          "p95_ms": 8002.93,
+          "p99_ms": 8003.56
+        },
+        "cross_recovery": {
+          "n": 6,
+          "http_200": 6,
+          "http_429": 0,
+          "http_503": 0,
+          "timeout_0": 0,
+          "availability_pct": 100.0,
+          "p50_ms": 1083.57,
+          "p95_ms": 5258.46,
+          "p99_ms": 6268.99
+        },
+        "recovery": {
+          "n": 561,
+          "http_200": 561,
+          "http_429": 0,
+          "http_503": 0,
+          "timeout_0": 0,
+          "availability_pct": 100.0,
+          "p50_ms": 13.76,
+          "p95_ms": 28.37,
+          "p99_ms": 40.19
+        }
+      },
+      {
+        "run": 3,
+        "total_n": 1169,
+        "baseline": {
+          "n": 564,
+          "http_200": 564,
+          "http_429": 0,
+          "http_503": 0,
+          "timeout_0": 0,
+          "availability_pct": 100.0,
+          "p50_ms": 13.24,
+          "p95_ms": 26.58,
+          "p99_ms": 42.85
+        },
+        "in_fault": {
+          "n": 24,
+          "http_200": 24,
+          "http_429": 0,
+          "http_503": 0,
+          "timeout_0": 0,
+          "availability_pct": 100.0,
+          "p50_ms": 6527.1,
+          "p95_ms": 6542.23,
+          "p99_ms": 6543.24
+        },
+        "cross_start": {
+          "n": 10,
+          "http_200": 2,
+          "http_429": 0,
+          "http_503": 0,
+          "timeout_0": 8,
+          "availability_pct": 20.0,
+          "p50_ms": 8000.59,
+          "p95_ms": 8002.28,
+          "p99_ms": 8002.42
+        },
+        "cross_recovery": {
+          "n": 8,
+          "http_200": 8,
+          "http_429": 0,
+          "http_503": 0,
+          "timeout_0": 0,
+          "availability_pct": 100.0,
+          "p50_ms": 1447.79,
+          "p95_ms": 1761.22,
+          "p99_ms": 1775.38
+        },
+        "recovery": {
+          "n": 563,
+          "http_200": 563,
+          "http_429": 0,
+          "http_503": 0,
+          "timeout_0": 0,
+          "availability_pct": 100.0,
+          "p50_ms": 12.96,
+          "p95_ms": 23.85,
+          "p99_ms": 36.97
+        }
+      },
+      {
+        "run": 4,
+        "total_n": 1165,
+        "baseline": {
+          "n": 570,
+          "http_200": 570,
+          "http_429": 0,
+          "http_503": 0,
+          "timeout_0": 0,
+          "availability_pct": 100.0,
+          "p50_ms": 12.97,
+          "p95_ms": 24.14,
+          "p99_ms": 32.71
+        },
+        "in_fault": {
+          "n": 18,
+          "http_200": 18,
+          "http_429": 0,
+          "http_503": 0,
+          "timeout_0": 0,
+          "availability_pct": 100.0,
+          "p50_ms": 6529.54,
+          "p95_ms": 6532.35,
+          "p99_ms": 6535.53
+        },
+        "cross_start": {
+          "n": 10,
+          "http_200": 0,
+          "http_429": 0,
+          "http_503": 0,
+          "timeout_0": 10,
+          "availability_pct": 0.0,
+          "p50_ms": 8000.61,
+          "p95_ms": 8001.47,
+          "p99_ms": 8001.56
+        },
+        "cross_recovery": {
+          "n": 6,
+          "http_200": 6,
+          "http_429": 0,
+          "http_503": 0,
+          "timeout_0": 0,
+          "availability_pct": 100.0,
+          "p50_ms": 1312.99,
+          "p95_ms": 1340.97,
+          "p99_ms": 1341.49
+        },
+        "recovery": {
+          "n": 561,
+          "http_200": 561,
+          "http_429": 0,
+          "http_503": 0,
+          "timeout_0": 0,
+          "availability_pct": 100.0,
+          "p50_ms": 13.59,
+          "p95_ms": 25.67,
+          "p99_ms": 35.32
+        }
+      },
+      {
+        "run": 5,
+        "total_n": 1161,
+        "baseline": {
+          "n": 559,
+          "http_200": 559,
+          "http_429": 0,
+          "http_503": 0,
+          "timeout_0": 0,
+          "availability_pct": 100.0,
+          "p50_ms": 11.45,
+          "p95_ms": 42.69,
+          "p99_ms": 120.9
+        },
+        "in_fault": {
+          "n": 21,
+          "http_200": 19,
+          "http_429": 0,
+          "http_503": 0,
+          "timeout_0": 2,
+          "availability_pct": 90.48,
+          "p50_ms": 6551.22,
+          "p95_ms": 8000.82,
+          "p99_ms": 8001.49
+        },
+        "cross_start": {
+          "n": 10,
+          "http_200": 3,
+          "http_429": 0,
+          "http_503": 0,
+          "timeout_0": 7,
+          "availability_pct": 30.0,
+          "p50_ms": 8000.5,
+          "p95_ms": 8001.64,
+          "p99_ms": 8001.96
+        },
+        "cross_recovery": {
+          "n": 8,
+          "http_200": 8,
+          "http_429": 0,
+          "http_503": 0,
+          "timeout_0": 0,
+          "availability_pct": 100.0,
+          "p50_ms": 1439.61,
+          "p95_ms": 6532.43,
+          "p99_ms": 6532.89
+        },
+        "recovery": {
+          "n": 563,
+          "http_200": 563,
+          "http_429": 0,
+          "http_503": 0,
+          "timeout_0": 0,
+          "availability_pct": 100.0,
+          "p50_ms": 12.34,
+          "p95_ms": 23.93,
+          "p99_ms": 33.61
+        }
+      }
+    ],
+    "run_in_fault_avail_mean": 89.46,
+    "run_in_fault_avail_std": 11.08,
+    "pooled_baseline": {
+      "n": 2806,
+      "http_200": 2806,
+      "http_429": 0,
+      "http_503": 0,
+      "timeout_0": 0,
+      "availability_pct": 100.0,
+      "p50_ms": 13.73,
+      "p95_ms": 32.23,
+      "p99_ms": 61.17
+    },
+    "pooled_in_fault": {
+      "n": 105,
+      "http_200": 94,
+      "http_429": 0,
+      "http_503": 0,
+      "timeout_0": 11,
+      "availability_pct": 89.52,
+      "p50_ms": 6534.32,
+      "p95_ms": 8000.81,
+      "p99_ms": 8001.71
+    },
+    "pooled_cross_start": {
+      "n": 50,
+      "http_200": 17,
+      "http_429": 0,
+      "http_503": 0,
+      "timeout_0": 33,
+      "availability_pct": 34.0,
+      "p50_ms": 8000.47,
+      "p95_ms": 8002.28,
+      "p99_ms": 8003.36
+    },
+    "pooled_cross_recovery": {
+      "n": 34,
+      "http_200": 34,
+      "http_429": 0,
+      "http_503": 0,
+      "timeout_0": 0,
+      "availability_pct": 100.0,
+      "p50_ms": 1429.97,
+      "p95_ms": 6525.03,
+      "p99_ms": 6532.46
+    },
+    "pooled_recovery": {
+      "n": 2809,
+      "http_200": 2809,
+      "http_429": 0,
+      "http_503": 0,
+      "timeout_0": 0,
+      "availability_pct": 100.0,
+      "p50_ms": 13.65,
+      "p95_ms": 25.8,
+      "p99_ms": 37.98
+    }
+  },
+  "LOCAL_FALLBACK": {
+    "runs": [
+      {
+        "run": 1,
+        "total_n": 1128,
+        "baseline": {
+          "n": 516,
+          "http_200": 516,
+          "http_429": 0,
+          "http_503": 0,
+          "timeout_0": 0,
+          "availability_pct": 100.0,
+          "p50_ms": 25.08,
+          "p95_ms": 58.38,
+          "p99_ms": 198.42
+        },
+        "in_fault": {
+          "n": 22,
+          "http_200": 18,
+          "http_429": 0,
+          "http_503": 0,
+          "timeout_0": 4,
+          "availability_pct": 81.82,
+          "p50_ms": 6901.84,
+          "p95_ms": 7997.51,
+          "p99_ms": 8000.88
+        },
+        "cross_start": {
+          "n": 10,
+          "http_200": 5,
+          "http_429": 0,
+          "http_503": 0,
+          "timeout_0": 5,
+          "availability_pct": 50.0,
+          "p50_ms": 7338.01,
+          "p95_ms": 8003.84,
+          "p99_ms": 8003.84
+        },
+        "cross_recovery": {
+          "n": 19,
+          "http_200": 19,
+          "http_429": 0,
+          "http_503": 0,
+          "timeout_0": 0,
+          "availability_pct": 100.0,
+          "p50_ms": 30.15,
+          "p95_ms": 1890.52,
+          "p99_ms": 3867.45
+        },
+        "recovery": {
+          "n": 561,
+          "http_200": 561,
+          "http_429": 0,
+          "http_503": 0,
+          "timeout_0": 0,
+          "availability_pct": 100.0,
+          "p50_ms": 13.23,
+          "p95_ms": 27.37,
+          "p99_ms": 40.11
+        }
+      },
+      {
+        "run": 2,
+        "total_n": 1165,
+        "baseline": {
+          "n": 570,
+          "http_200": 570,
+          "http_429": 0,
+          "http_503": 0,
+          "timeout_0": 0,
+          "availability_pct": 100.0,
+          "p50_ms": 14.25,
+          "p95_ms": 32.17,
+          "p99_ms": 45.22
+        },
+        "in_fault": {
+          "n": 18,
+          "http_200": 13,
+          "http_429": 0,
+          "http_503": 0,
+          "timeout_0": 5,
+          "availability_pct": 72.22,
+          "p50_ms": 7007.35,
+          "p95_ms": 7999.13,
+          "p99_ms": 7999.31
+        },
+        "cross_start": {
+          "n": 10,
+          "http_200": 4,
+          "http_429": 0,
+          "http_503": 0,
+          "timeout_0": 6,
+          "availability_pct": 40.0,
+          "p50_ms": 8000.33,
+          "p95_ms": 8000.63,
+          "p99_ms": 8000.7
+        },
+        "cross_recovery": {
+          "n": 7,
+          "http_200": 7,
+          "http_429": 0,
+          "http_503": 0,
+          "timeout_0": 0,
+          "availability_pct": 100.0,
+          "p50_ms": 1260.08,
+          "p95_ms": 6532.05,
+          "p99_ms": 6532.24
+        },
+        "recovery": {
+          "n": 560,
+          "http_200": 560,
+          "http_429": 0,
+          "http_503": 0,
+          "timeout_0": 0,
+          "availability_pct": 100.0,
+          "p50_ms": 12.83,
+          "p95_ms": 26.42,
+          "p99_ms": 38.56
+        }
+      },
+      {
+        "run": 3,
+        "total_n": 1166,
+        "baseline": {
+          "n": 570,
+          "http_200": 570,
+          "http_429": 0,
+          "http_503": 0,
+          "timeout_0": 0,
+          "availability_pct": 100.0,
+          "p50_ms": 13.85,
+          "p95_ms": 25.67,
+          "p99_ms": 41.57
+        },
+        "in_fault": {
+          "n": 16,
+          "http_200": 10,
+          "http_429": 0,
+          "http_503": 0,
+          "timeout_0": 6,
+          "availability_pct": 62.5,
+          "p50_ms": 7138.35,
+          "p95_ms": 8000.15,
+          "p99_ms": 8000.8
+        },
+        "cross_start": {
+          "n": 10,
+          "http_200": 4,
+          "http_429": 0,
+          "http_503": 0,
+          "timeout_0": 6,
+          "availability_pct": 40.0,
+          "p50_ms": 8000.13,
+          "p95_ms": 8001.12,
+          "p99_ms": 8001.58
+        },
+        "cross_recovery": {
+          "n": 6,
+          "http_200": 6,
+          "http_429": 0,
+          "http_503": 0,
+          "timeout_0": 0,
+          "availability_pct": 100.0,
+          "p50_ms": 1314.77,
+          "p95_ms": 6523.72,
+          "p99_ms": 6524.29
+        },
+        "recovery": {
+          "n": 564,
+          "http_200": 564,
+          "http_429": 0,
+          "http_503": 0,
+          "timeout_0": 0,
+          "availability_pct": 100.0,
+          "p50_ms": 12.21,
+          "p95_ms": 21.63,
+          "p99_ms": 32.29
+        }
+      },
+      {
+        "run": 4,
+        "total_n": 1164,
+        "baseline": {
+          "n": 570,
+          "http_200": 570,
+          "http_429": 0,
+          "http_503": 0,
+          "timeout_0": 0,
+          "availability_pct": 100.0,
+          "p50_ms": 13.18,
+          "p95_ms": 26.59,
+          "p99_ms": 37.67
+        },
+        "in_fault": {
+          "n": 16,
+          "http_200": 10,
+          "http_429": 0,
+          "http_503": 0,
+          "timeout_0": 6,
+          "availability_pct": 62.5,
+          "p50_ms": 7142.39,
+          "p95_ms": 8000.44,
+          "p99_ms": 8001.32
+        },
+        "cross_start": {
+          "n": 10,
+          "http_200": 4,
+          "http_429": 0,
+          "http_503": 0,
+          "timeout_0": 6,
+          "availability_pct": 40.0,
+          "p50_ms": 8000.26,
+          "p95_ms": 8001.11,
+          "p99_ms": 8001.17
+        },
+        "cross_recovery": {
+          "n": 6,
+          "http_200": 6,
+          "http_429": 0,
+          "http_503": 0,
+          "timeout_0": 0,
+          "availability_pct": 100.0,
+          "p50_ms": 1324.76,
+          "p95_ms": 6528.88,
+          "p99_ms": 6528.88
+        },
+        "recovery": {
+          "n": 562,
+          "http_200": 562,
+          "http_429": 0,
+          "http_503": 0,
+          "timeout_0": 0,
+          "availability_pct": 100.0,
+          "p50_ms": 12.02,
+          "p95_ms": 24.09,
+          "p99_ms": 38.86
+        }
+      },
+      {
+        "run": 5,
+        "total_n": 1164,
+        "baseline": {
+          "n": 571,
+          "http_200": 571,
+          "http_429": 0,
+          "http_503": 0,
+          "timeout_0": 0,
+          "availability_pct": 100.0,
+          "p50_ms": 12.61,
+          "p95_ms": 23.81,
+          "p99_ms": 40.42
+        },
+        "in_fault": {
+          "n": 16,
+          "http_200": 10,
+          "http_429": 0,
+          "http_503": 0,
+          "timeout_0": 6,
+          "availability_pct": 62.5,
+          "p50_ms": 7138.57,
+          "p95_ms": 8000.28,
+          "p99_ms": 8000.65
+        },
+        "cross_start": {
+          "n": 10,
+          "http_200": 4,
+          "http_429": 0,
+          "http_503": 0,
+          "timeout_0": 6,
+          "availability_pct": 40.0,
+          "p50_ms": 8000.43,
+          "p95_ms": 8000.69,
+          "p99_ms": 8000.81
+        },
+        "cross_recovery": {
+          "n": 6,
+          "http_200": 6,
+          "http_429": 0,
+          "http_503": 0,
+          "timeout_0": 0,
+          "availability_pct": 100.0,
+          "p50_ms": 1373.59,
+          "p95_ms": 6526.62,
+          "p99_ms": 6527.81
+        },
+        "recovery": {
+          "n": 561,
+          "http_200": 561,
+          "http_429": 0,
+          "http_503": 0,
+          "timeout_0": 0,
+          "availability_pct": 100.0,
+          "p50_ms": 12.56,
+          "p95_ms": 24.86,
+          "p99_ms": 35.95
+        }
+      }
+    ],
+    "run_in_fault_avail_mean": 68.31,
+    "run_in_fault_avail_std": 8.65,
+    "pooled_baseline": {
+      "n": 2797,
+      "http_200": 2797,
+      "http_429": 0,
+      "http_503": 0,
+      "timeout_0": 0,
+      "availability_pct": 100.0,
+      "p50_ms": 14.83,
+      "p95_ms": 36.58,
+      "p99_ms": 58.59
+    },
+    "pooled_in_fault": {
+      "n": 88,
+      "http_200": 61,
+      "http_429": 0,
+      "http_503": 0,
+      "timeout_0": 27,
+      "availability_pct": 69.32,
+      "p50_ms": 7012.4,
+      "p95_ms": 8000.11,
+      "p99_ms": 8001.57
+    },
+    "pooled_cross_start": {
+      "n": 50,
+      "http_200": 21,
+      "http_429": 0,
+      "http_503": 0,
+      "timeout_0": 29,
+      "availability_pct": 42.0,
+      "p50_ms": 8000.26,
+      "p95_ms": 8002.73,
+      "p99_ms": 8003.84
+    },
+    "pooled_cross_recovery": {
+      "n": 44,
+      "http_200": 44,
+      "http_429": 0,
+      "http_503": 0,
+      "timeout_0": 0,
+      "availability_pct": 100.0,
+      "p50_ms": 696.24,
+      "p95_ms": 6528.88,
+      "p99_ms": 6531.94
+    },
+    "pooled_recovery": {
+      "n": 2808,
+      "http_200": 2808,
+      "http_429": 0,
+      "http_503": 0,
+      "timeout_0": 0,
+      "availability_pct": 100.0,
+      "p50_ms": 12.56,
+      "p95_ms": 25.1,
+      "p99_ms": 37.13
+    }
+  }
+}

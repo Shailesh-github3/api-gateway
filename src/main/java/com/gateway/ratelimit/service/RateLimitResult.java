@@ -1,6 +1,11 @@
 package com.gateway.ratelimit.service;
 
-import io.github.bucket4j.ConsumptionProbe;
-
-public record RateLimitResult(ConsumptionProbe probe, long limit) {
+public record RateLimitResult(
+        boolean allowed,
+        boolean serviceUnavailable,
+        long limit,
+        long remaining,
+        long retryAfterSeconds,
+        String mode
+) {
 }

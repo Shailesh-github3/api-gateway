@@ -49,7 +49,7 @@ class AuthFlowIntegrationTest extends BaseIntegrationTest {
         String rawKey = keyGenerator.generate();
         ApiKey apiKey = new ApiKey();
         apiKey.setOwnerId(1L);
-        apiKey.setKeyPrefix(rawKey.substring(0, 12));
+        apiKey.setKeyPrefix(rawKey.substring(0, 20));
         apiKey.setKeyHash(hashUtil.hash(rawKey));
         apiKey.setTier("STARTER");
         apiKey.setScopes(scopes);

@@ -15,6 +15,9 @@ public class RedisConfig {
     @Value("${spring.data.redis.port}")
     private int redisPort;
 
+    @Value("${gateway.redis.timeout-ms:1500}")
+    private int redisTimeoutMs;
+
     @Bean(destroyMethod = "close")
     public JedisPool jedisPool() {
         JedisPoolConfig poolConfig = new JedisPoolConfig();
@@ -23,6 +26,6 @@ public class RedisConfig {
         poolConfig.setMinIdle(5);
         poolConfig.setTestOnBorrow(true);
 
-        return new JedisPool(poolConfig, redisHost, redisPort);
+        return new JedisPool(poolConfig, redisHost, redisPort, redisTimeoutMs);
     }
 }

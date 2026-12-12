@@ -24,15 +24,23 @@ public class ApiKeyMetadataCache {
     private static final Duration TTL = Duration.ofSeconds(60);
 
     public Optional<ApiKeyMetadata> get(String prefix) {
-        String json = redisTemplate.opsForValue().get(KEY_PREFIX + prefix);
-        if (json == null) {
-            return Optional.empty();
-        }
         try {
+            String json = redisTemplate.opsForValue().get(KEY_PREFIX + prefix);
+            if (json == null) {
+                return Optional.empty();
+            }
             return Optional.of(objectMapper.readValue(json, ApiKeyMetadata.class));
         } catch (JacksonException e) {
             log.error("Failed to deserialize cached metadata for prefix: {}", prefix, e);
-            redisTemplate.delete(KEY_PREFIX + prefix); // Evict corrupted entry
+            try {
+                redisTemplate.delete(KEY_PREFIX + prefix); // Evict corrupted entry
+            } catch (Exception ex) {
+                log.warn("Failed to delete corrupted cache entry for prefix: {}", prefix, ex);
+            }
+            return Optional.empty();
+        } catch (Exception e) {
+            // Graceful degradation: fall back to PostgreSQL when Redis is unavailable or times out
+            log.warn("Redis cache lookup failed for prefix {}; falling back to PostgreSQL: {}", prefix, e.getMessage());
             return Optional.empty();
         }
     }
@@ -43,12 +51,18 @@ public class ApiKeyMetadataCache {
             redisTemplate.opsForValue().set(KEY_PREFIX + prefix, json, TTL);
         } catch (JacksonException e) {
             log.error("Failed to serialize metadata for prefix: {}", prefix, e);
+        } catch (Exception e) {
             // Fail silently - cache is an optimization, not a requirement
+            log.warn("Redis cache write failed for prefix {}: {}", prefix, e.getMessage());
         }
     }
 
     public void evict(String prefix) {
-        redisTemplate.delete(KEY_PREFIX + prefix);
+        try {
+            redisTemplate.delete(KEY_PREFIX + prefix);
+        } catch (Exception e) {
+            log.warn("Redis cache eviction failed for prefix {}: {}", prefix, e.getMessage());
+        }
     }
 
 }

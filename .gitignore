@@ -75,3 +75,27 @@ Thumbs.db
 **/application.properties
 application-local.properties
 application-local.yml
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Temporary load-test scripts & raw benchmark data dumps
+load-tests/*-tmp.js
+rq1_real_*.json
+rq2a_real_timing.csv
+rq2b_real_*.json
+rq2b_real_*.csv
+
+# LaTeX build artifacts
+*.aux
+*.bbl
+*.blg
+*.out
+*.synctex.gz
+*.toc
+
+# Local audit backups
+archive_v1/
+archive_v2/
+archive_v3/

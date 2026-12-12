@@ -1,0 +1,389 @@
+{
+  "FAIL_CLOSED": {
+    "runs": [
+      {
+        "run": 1,
+        "total_n": 1069,
+        "baseline": {
+          "n": 502,
+          "http_200": 502,
+          "http_429": 0,
+          "http_500": 0,
+          "http_503": 0,
+          "conn_timeout_0": 0,
+          "other": 0,
+          "availability_pct": 100.0,
+          "p50_ms": 33.48,
+          "p95_ms": 73.99,
+          "p99_ms": 187.52
+        },
+        "fault": {
+          "n": 70,
+          "http_200": 19,
+          "http_429": 0,
+          "http_500": 0,
+          "http_503": 51,
+          "conn_timeout_0": 0,
+          "other": 0,
+          "availability_pct": 27.14,
+          "p50_ms": 4549.11,
+          "p95_ms": 6455.65,
+          "p99_ms": 6535.47
+        },
+        "recovery": {
+          "n": 497,
+          "http_200": 497,
+          "http_429": 0,
+          "http_500": 0,
+          "http_503": 0,
+          "conn_timeout_0": 0,
+          "other": 0,
+          "availability_pct": 100.0,
+          "p50_ms": 29.83,
+          "p95_ms": 143.27,
+          "p99_ms": 237.97
+        }
+      },
+      {
+        "run": 2,
+        "total_n": 1156,
+        "baseline": {
+          "n": 533,
+          "http_200": 533,
+          "http_429": 0,
+          "http_500": 0,
+          "http_503": 0,
+          "conn_timeout_0": 0,
+          "other": 0,
+          "availability_pct": 100.0,
+          "p50_ms": 22.72,
+          "p95_ms": 70.01,
+          "p99_ms": 115.58
+        },
+        "fault": {
+          "n": 54,
+          "http_200": 8,
+          "http_429": 0,
+          "http_500": 0,
+          "http_503": 42,
+          "conn_timeout_0": 4,
+          "other": 0,
+          "availability_pct": 14.81,
+          "p50_ms": 4541.54,
+          "p95_ms": 7999.53,
+          "p99_ms": 8007.33
+        },
+        "recovery": {
+          "n": 569,
+          "http_200": 569,
+          "http_429": 0,
+          "http_500": 0,
+          "http_503": 0,
+          "conn_timeout_0": 0,
+          "other": 0,
+          "availability_pct": 100.0,
+          "p50_ms": 12.52,
+          "p95_ms": 21.73,
+          "p99_ms": 29.22
+        }
+      }
+    ],
+    "pooled_baseline": {
+      "n": 1035,
+      "http_200": 1035,
+      "http_429": 0,
+      "http_500": 0,
+      "http_503": 0,
+      "conn_timeout_0": 0,
+      "other": 0,
+      "availability_pct": 100.0,
+      "p50_ms": 27.42,
+      "p95_ms": 70.92,
+      "p99_ms": 166.5
+    },
+    "pooled_fault": {
+      "n": 124,
+      "http_200": 27,
+      "http_429": 0,
+      "http_500": 0,
+      "http_503": 93,
+      "conn_timeout_0": 4,
+      "other": 0,
+      "availability_pct": 21.77,
+      "p50_ms": 4547.07,
+      "p95_ms": 7047.67,
+      "p99_ms": 8002.18
+    },
+    "pooled_recovery": {
+      "n": 1066,
+      "http_200": 1066,
+      "http_429": 0,
+      "http_500": 0,
+      "http_503": 0,
+      "conn_timeout_0": 0,
+      "other": 0,
+      "availability_pct": 100.0,
+      "p50_ms": 18.67,
+      "p95_ms": 80.49,
+      "p99_ms": 188.75
+    }
+  },
+  "FAIL_OPEN": {
+    "runs": [
+      {
+        "run": 1,
+        "total_n": 1092,
+        "baseline": {
+          "n": 469,
+          "http_200": 469,
+          "http_429": 0,
+          "http_500": 0,
+          "http_503": 0,
+          "conn_timeout_0": 0,
+          "other": 0,
+          "availability_pct": 100.0,
+          "p50_ms": 48.55,
+          "p95_ms": 136.4,
+          "p99_ms": 252.91
+        },
+        "fault": {
+          "n": 72,
+          "http_200": 72,
+          "http_429": 0,
+          "http_500": 0,
+          "http_503": 0,
+          "conn_timeout_0": 0,
+          "other": 0,
+          "availability_pct": 100.0,
+          "p50_ms": 4610.71,
+          "p95_ms": 5973.82,
+          "p99_ms": 6424.19
+        },
+        "recovery": {
+          "n": 551,
+          "http_200": 551,
+          "http_429": 0,
+          "http_500": 0,
+          "http_503": 0,
+          "conn_timeout_0": 0,
+          "other": 0,
+          "availability_pct": 100.0,
+          "p50_ms": 13.48,
+          "p95_ms": 28.55,
+          "p99_ms": 45.53
+        }
+      },
+      {
+        "run": 2,
+        "total_n": 1143,
+        "baseline": {
+          "n": 569,
+          "http_200": 569,
+          "http_429": 0,
+          "http_500": 0,
+          "http_503": 0,
+          "conn_timeout_0": 0,
+          "other": 0,
+          "availability_pct": 100.0,
+          "p50_ms": 12.13,
+          "p95_ms": 30.17,
+          "p99_ms": 55.36
+        },
+        "fault": {
+          "n": 48,
+          "http_200": 45,
+          "http_429": 0,
+          "http_500": 0,
+          "http_503": 0,
+          "conn_timeout_0": 3,
+          "other": 0,
+          "availability_pct": 93.75,
+          "p50_ms": 4544.82,
+          "p95_ms": 7853.51,
+          "p99_ms": null
+        },
+        "recovery": {
+          "n": 526,
+          "http_200": 526,
+          "http_429": 0,
+          "http_500": 0,
+          "http_503": 0,
+          "conn_timeout_0": 0,
+          "other": 0,
+          "availability_pct": 100.0,
+          "p50_ms": 26.36,
+          "p95_ms": 104.75,
+          "p99_ms": 901.88
+        }
+      }
+    ],
+    "pooled_baseline": {
+      "n": 1038,
+      "http_200": 1038,
+      "http_429": 0,
+      "http_500": 0,
+      "http_503": 0,
+      "conn_timeout_0": 0,
+      "other": 0,
+      "availability_pct": 100.0,
+      "p50_ms": 22.27,
+      "p95_ms": 99.13,
+      "p99_ms": 188.09
+    },
+    "pooled_fault": {
+      "n": 120,
+      "http_200": 117,
+      "http_429": 0,
+      "http_500": 0,
+      "http_503": 0,
+      "conn_timeout_0": 3,
+      "other": 0,
+      "availability_pct": 97.5,
+      "p50_ms": 4604.18,
+      "p95_ms": 7075.57,
+      "p99_ms": 8001.55
+    },
+    "pooled_recovery": {
+      "n": 1077,
+      "http_200": 1077,
+      "http_429": 0,
+      "http_500": 0,
+      "http_503": 0,
+      "conn_timeout_0": 0,
+      "other": 0,
+      "availability_pct": 100.0,
+      "p50_ms": 15.85,
+      "p95_ms": 76.08,
+      "p99_ms": 149.39
+    }
+  },
+  "LOCAL_FALLBACK": {
+    "runs": [
+      {
+        "run": 1,
+        "total_n": 1036,
+        "baseline": {
+          "n": 412,
+          "http_200": 412,
+          "http_429": 0,
+          "http_500": 0,
+          "http_503": 0,
+          "conn_timeout_0": 0,
+          "other": 0,
+          "availability_pct": 100.0,
+          "p50_ms": 82.77,
+          "p95_ms": 201.82,
+          "p99_ms": 351.73
+        },
+        "fault": {
+          "n": 74,
+          "http_200": 74,
+          "http_429": 0,
+          "http_500": 0,
+          "http_503": 0,
+          "conn_timeout_0": 0,
+          "other": 0,
+          "availability_pct": 100.0,
+          "p50_ms": 4611.97,
+          "p95_ms": 6262.81,
+          "p99_ms": 6574.04
+        },
+        "recovery": {
+          "n": 550,
+          "http_200": 550,
+          "http_429": 0,
+          "http_500": 0,
+          "http_503": 0,
+          "conn_timeout_0": 0,
+          "other": 0,
+          "availability_pct": 100.0,
+          "p50_ms": 15.29,
+          "p95_ms": 37.19,
+          "p99_ms": 62.14
+        }
+      },
+      {
+        "run": 2,
+        "total_n": 1173,
+        "baseline": {
+          "n": 556,
+          "http_200": 556,
+          "http_429": 0,
+          "http_500": 0,
+          "http_503": 0,
+          "conn_timeout_0": 0,
+          "other": 0,
+          "availability_pct": 100.0,
+          "p50_ms": 14.84,
+          "p95_ms": 48.29,
+          "p99_ms": 89.19
+        },
+        "fault": {
+          "n": 46,
+          "http_200": 42,
+          "http_429": 0,
+          "http_500": 0,
+          "http_503": 0,
+          "conn_timeout_0": 4,
+          "other": 0,
+          "availability_pct": 91.3,
+          "p50_ms": 4524.22,
+          "p95_ms": 8001.07,
+          "p99_ms": null
+        },
+        "recovery": {
+          "n": 571,
+          "http_200": 571,
+          "http_429": 0,
+          "http_500": 0,
+          "http_503": 0,
+          "conn_timeout_0": 0,
+          "other": 0,
+          "availability_pct": 100.0,
+          "p50_ms": 11.2,
+          "p95_ms": 20.1,
+          "p99_ms": 621.64
+        }
+      }
+    ],
+    "pooled_baseline": {
+      "n": 968,
+      "http_200": 968,
+      "http_429": 0,
+      "http_500": 0,
+      "http_503": 0,
+      "conn_timeout_0": 0,
+      "other": 0,
+      "availability_pct": 100.0,
+      "p50_ms": 31.01,
+      "p95_ms": 150.57,
+      "p99_ms": 281.62
+    },
+    "pooled_fault": {
+      "n": 120,
+      "http_200": 116,
+      "http_429": 0,
+      "http_500": 0,
+      "http_503": 0,
+      "conn_timeout_0": 4,
+      "other": 0,
+      "availability_pct": 96.67,
+      "p50_ms": 4568.99,
+      "p95_ms": 7000.07,
+      "p99_ms": 8001.41
+    },
+    "pooled_recovery": {
+      "n": 1121,
+      "http_200": 1121,
+      "http_429": 0,
+      "http_500": 0,
+      "http_503": 0,
+      "conn_timeout_0": 0,
+      "other": 0,
+      "availability_pct": 100.0,
+      "p50_ms": 12.51,
+      "p95_ms": 28.5,
+      "p99_ms": 66.27
+    }
+  }
+}

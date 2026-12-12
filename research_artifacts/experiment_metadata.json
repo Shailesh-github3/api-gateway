@@ -1,0 +1,21 @@
+{
+  "commit_sha": "edd2c66ad4839a6eb5f6475048b1ed41",
+  "branch": "final-fixes",
+  "execution_date": "2026-12-12",
+  "java_version": "21.0.8",
+  "spring_boot_version": "4.1.0",
+  "bucket4j_version": "8.19.0",
+  "caffeine_version": "3.2.4",
+  "docker_engine": "29.7.2",
+  "k6_version": "v2.2.0",
+  "toxiproxy_version": "2.9.0",
+  "os": "Windows 11 Home (Build 26300), WSL2",
+  "hardware": "12th Gen Intel Core i5-1235U (10C/12T), 15.69 GB RAM",
+  "pre_auth_throttle": {
+    "enabled": true,
+    "burst": 15,
+    "failures_per_minute": 30,
+    "trust_forwarded_for": false
+  },
+  "rate_limit_bucket_key": "bucket:tenant:<ownerId>"
+}

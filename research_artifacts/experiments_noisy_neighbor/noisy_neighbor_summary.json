@@ -1,0 +1,337 @@
+{
+  "scenario_a_baseline": {
+    "duration_s": 29.3,
+    "STARTER": {
+      "offered": 15,
+      "accepted_200": 15,
+      "rejected_429": 0,
+      "other_err": 0,
+      "rejection_pct": 0.0,
+      "offered_rps": 0.51,
+      "accepted_rps": 0.51,
+      "quota_util_ratio": 0.5119,
+      "capped_norm_alloc": 0.5119,
+      "p50_ms": 12.44,
+      "p95_ms": 25.17,
+      "p99_ms": 33.57
+    },
+    "PRO": {
+      "offered": 136,
+      "accepted_200": 136,
+      "rejected_429": 0,
+      "other_err": 0,
+      "rejection_pct": 0.0,
+      "offered_rps": 4.64,
+      "accepted_rps": 4.64,
+      "quota_util_ratio": 0.4641,
+      "capped_norm_alloc": 0.4641,
+      "p50_ms": 13.56,
+      "p95_ms": 22.32,
+      "p99_ms": 42.47
+    },
+    "jains_fairness": 0.9976,
+    "docker_stats": {
+      "api-gateway-app": {
+        "samples": 13,
+        "cpu_avg_pct": 20.8,
+        "cpu_peak_pct": 96.91,
+        "mem_avg_mb": 326.25,
+        "mem_peak_mb": 328.1
+      },
+      "api-gateway-db": {
+        "samples": 13,
+        "cpu_avg_pct": 4.06,
+        "cpu_peak_pct": 18.22,
+        "mem_avg_mb": 301.71,
+        "mem_peak_mb": 302.1
+      },
+      "api-gateway-redis": {
+        "samples": 13,
+        "cpu_avg_pct": 3.25,
+        "cpu_peak_pct": 12.17,
+        "mem_avg_mb": 11.02,
+        "mem_peak_mb": 14.98
+      }
+    }
+  },
+  "scenario_b_normal": {
+    "duration_s": 29.39,
+    "STARTER": {
+      "offered": 15,
+      "accepted_200": 15,
+      "rejected_429": 0,
+      "other_err": 0,
+      "rejection_pct": 0.0,
+      "offered_rps": 0.51,
+      "accepted_rps": 0.51,
+      "quota_util_ratio": 0.5103,
+      "capped_norm_alloc": 0.5103,
+      "p50_ms": 17.23,
+      "p95_ms": 42.1,
+      "p99_ms": 56.47
+    },
+    "PRO": {
+      "offered": 133,
+      "accepted_200": 133,
+      "rejected_429": 0,
+      "other_err": 0,
+      "rejection_pct": 0.0,
+      "offered_rps": 4.53,
+      "accepted_rps": 4.53,
+      "quota_util_ratio": 0.4525,
+      "capped_norm_alloc": 0.4525,
+      "p50_ms": 16.46,
+      "p95_ms": 43.3,
+      "p99_ms": 79.35
+    },
+    "jains_fairness": 0.9964,
+    "docker_stats": {
+      "api-gateway-app": {
+        "samples": 12,
+        "cpu_avg_pct": 23.01,
+        "cpu_peak_pct": 48.96,
+        "mem_avg_mb": 344.26,
+        "mem_peak_mb": 352.6
+      },
+      "api-gateway-db": {
+        "samples": 12,
+        "cpu_avg_pct": 2.9,
+        "cpu_peak_pct": 8.31,
+        "mem_avg_mb": 301.77,
+        "mem_peak_mb": 302.2
+      },
+      "api-gateway-redis": {
+        "samples": 12,
+        "cpu_avg_pct": 3.51,
+        "cpu_peak_pct": 9.78,
+        "mem_avg_mb": 10.65,
+        "mem_peak_mb": 11.01
+      }
+    }
+  },
+  "scenario_c_noisy_run1": {
+    "duration_s": 29.33,
+    "STARTER": {
+      "offered": 1033,
+      "accepted_200": 29,
+      "rejected_429": 1004,
+      "other_err": 0,
+      "rejection_pct": 97.19,
+      "offered_rps": 35.22,
+      "accepted_rps": 0.99,
+      "quota_util_ratio": 0.9888,
+      "capped_norm_alloc": 0.9888,
+      "p50_ms": 12.24,
+      "p95_ms": 19.27,
+      "p99_ms": 26.65
+    },
+    "PRO": {
+      "offered": 136,
+      "accepted_200": 136,
+      "rejected_429": 0,
+      "other_err": 0,
+      "rejection_pct": 0.0,
+      "offered_rps": 4.64,
+      "accepted_rps": 4.64,
+      "quota_util_ratio": 0.4637,
+      "capped_norm_alloc": 0.4637,
+      "p50_ms": 13.29,
+      "p95_ms": 26.36,
+      "p99_ms": 34.4
+    },
+    "jains_fairness": 0.8844,
+    "docker_stats": {
+      "api-gateway-app": {
+        "samples": 12,
+        "cpu_avg_pct": 59.69,
+        "cpu_peak_pct": 165.59,
+        "mem_avg_mb": 345.02,
+        "mem_peak_mb": 354.9
+      },
+      "api-gateway-db": {
+        "samples": 12,
+        "cpu_avg_pct": 9.74,
+        "cpu_peak_pct": 23.12,
+        "mem_avg_mb": 303.39,
+        "mem_peak_mb": 307.7
+      },
+      "api-gateway-redis": {
+        "samples": 12,
+        "cpu_avg_pct": 5.48,
+        "cpu_peak_pct": 16.64,
+        "mem_avg_mb": 10.61,
+        "mem_peak_mb": 10.8
+      }
+    }
+  },
+  "scenario_c_noisy_run2": {
+    "duration_s": 29.22,
+    "STARTER": {
+      "offered": 1041,
+      "accepted_200": 29,
+      "rejected_429": 1012,
+      "other_err": 0,
+      "rejection_pct": 97.21,
+      "offered_rps": 35.62,
+      "accepted_rps": 0.99,
+      "quota_util_ratio": 0.9923,
+      "capped_norm_alloc": 0.9923,
+      "p50_ms": 11.34,
+      "p95_ms": 17.01,
+      "p99_ms": 21.16
+    },
+    "PRO": {
+      "offered": 136,
+      "accepted_200": 136,
+      "rejected_429": 0,
+      "other_err": 0,
+      "rejection_pct": 0.0,
+      "offered_rps": 4.65,
+      "accepted_rps": 4.65,
+      "quota_util_ratio": 0.4654,
+      "capped_norm_alloc": 0.4654,
+      "p50_ms": 12.68,
+      "p95_ms": 19.42,
+      "p99_ms": 27.1
+    },
+    "jains_fairness": 0.8844,
+    "docker_stats": {
+      "api-gateway-app": {
+        "samples": 12,
+        "cpu_avg_pct": 50.25,
+        "cpu_peak_pct": 144.26,
+        "mem_avg_mb": 351.55,
+        "mem_peak_mb": 355.2
+      },
+      "api-gateway-db": {
+        "samples": 12,
+        "cpu_avg_pct": 10.04,
+        "cpu_peak_pct": 47.18,
+        "mem_avg_mb": 303.62,
+        "mem_peak_mb": 303.9
+      },
+      "api-gateway-redis": {
+        "samples": 12,
+        "cpu_avg_pct": 4.37,
+        "cpu_peak_pct": 9.21,
+        "mem_avg_mb": 10.57,
+        "mem_peak_mb": 10.8
+      }
+    }
+  },
+  "scenario_c_noisy_run3": {
+    "duration_s": 29.17,
+    "STARTER": {
+      "offered": 1041,
+      "accepted_200": 29,
+      "rejected_429": 1012,
+      "other_err": 0,
+      "rejection_pct": 97.21,
+      "offered_rps": 35.69,
+      "accepted_rps": 0.99,
+      "quota_util_ratio": 0.9943,
+      "capped_norm_alloc": 0.9943,
+      "p50_ms": 10.96,
+      "p95_ms": 16.97,
+      "p99_ms": 20.32
+    },
+    "PRO": {
+      "offered": 137,
+      "accepted_200": 137,
+      "rejected_429": 0,
+      "other_err": 0,
+      "rejection_pct": 0.0,
+      "offered_rps": 4.7,
+      "accepted_rps": 4.7,
+      "quota_util_ratio": 0.4697,
+      "capped_norm_alloc": 0.4697,
+      "p50_ms": 12.62,
+      "p95_ms": 20.59,
+      "p99_ms": 22.57
+    },
+    "jains_fairness": 0.8862,
+    "docker_stats": {
+      "api-gateway-app": {
+        "samples": 12,
+        "cpu_avg_pct": 73.49,
+        "cpu_peak_pct": 361.98,
+        "mem_avg_mb": 336.04,
+        "mem_peak_mb": 340.5
+      },
+      "api-gateway-db": {
+        "samples": 12,
+        "cpu_avg_pct": 7.14,
+        "cpu_peak_pct": 23.79,
+        "mem_avg_mb": 303.36,
+        "mem_peak_mb": 303.7
+      },
+      "api-gateway-redis": {
+        "samples": 12,
+        "cpu_avg_pct": 4.78,
+        "cpu_peak_pct": 12.34,
+        "mem_avg_mb": 10.63,
+        "mem_peak_mb": 10.8
+      }
+    }
+  },
+  "idle_stats": {
+    "api-gateway-app": {
+      "samples": 4,
+      "cpu_avg_pct": 1.23,
+      "cpu_peak_pct": 3.34,
+      "mem_avg_mb": 313.9,
+      "mem_peak_mb": 325.0
+    },
+    "api-gateway-db": {
+      "samples": 4,
+      "cpu_avg_pct": 1.24,
+      "cpu_peak_pct": 4.22,
+      "mem_avg_mb": 301.0,
+      "mem_peak_mb": 301.1
+    },
+    "api-gateway-redis": {
+      "samples": 4,
+      "cpu_avg_pct": 1.0,
+      "cpu_peak_pct": 1.06,
+      "mem_avg_mb": 10.67,
+      "mem_peak_mb": 10.79
+    }
+  },
+  "recovery_stats": {
+    "api-gateway-app": {
+      "samples": 4,
+      "cpu_avg_pct": 0.51,
+      "cpu_peak_pct": 0.58,
+      "mem_avg_mb": 340.07,
+      "mem_peak_mb": 340.4
+    },
+    "api-gateway-db": {
+      "samples": 4,
+      "cpu_avg_pct": 1.04,
+      "cpu_peak_pct": 3.97,
+      "mem_avg_mb": 303.48,
+      "mem_peak_mb": 303.7
+    },
+    "api-gateway-redis": {
+      "samples": 4,
+      "cpu_avg_pct": 3.82,
+      "cpu_peak_pct": 8.73,
+      "mem_avg_mb": 10.74,
+      "mem_peak_mb": 10.79
+    }
+  },
+  "noisy_mean": {
+    "STARTER_accepted_rps_mean": 0.99,
+    "STARTER_rejection_pct_mean": 97.2,
+    "PRO_accepted_rps_mean": 4.66,
+    "PRO_p99_ms_mean": 28.02,
+    "jains_fairness_mean": 0.885
+  },
+  "p99_overhead": {
+    "baseline_pro_p99_ms": 42.47,
+    "normal_pro_p99_ms": 79.35,
+    "normal_overhead_pct": 86.84,
+    "noisy_pro_p99_ms": 28.02,
+    "noisy_overhead_pct": -34.02
+  }
+}

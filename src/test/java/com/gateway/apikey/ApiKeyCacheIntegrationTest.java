@@ -72,7 +72,7 @@ class ApiKeyCacheIntegrationTest extends BaseIntegrationTest {
 
         assertThat(authResponse.getStatusCode()).isEqualTo(HttpStatus.OK);
 
-        String prefix = rawKey.substring(0, 12);
+        String prefix = rawKey.substring(0, 20);
         assertThat(metadataCache.get(prefix)).isPresent();
 
         Long keyId = getKeyIdFromPrefix(prefix);
@@ -106,6 +106,50 @@ class ApiKeyCacheIntegrationTest extends BaseIntegrationTest {
                 );
 
         assertThat(revokedResponse.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+    }
+
+    @Test
+    void shouldPersist20CharUniquePrefixesAndVerifyLookup() {
+        ApiKeyCreateRequest req1 = new ApiKeyCreateRequest();
+        req1.setOwnerId(2L);
+        req1.setTier("PRO");
+        req1.setScopes(new String[]{"read"});
+
+        ApiKeyCreateRequest req2 = new ApiKeyCreateRequest();
+        req2.setOwnerId(2L);
+        req2.setTier("PRO");
+        req2.setScopes(new String[]{"read"});
+
+        ResponseEntity<String> k1Resp = restTemplate
+                .withBasicAuth("admin", "admin")
+                .postForEntity(url("/admin/api-keys"), req1, String.class);
+        ResponseEntity<String> k2Resp = restTemplate
+                .withBasicAuth("admin", "admin")
+                .postForEntity(url("/admin/api-keys"), req2, String.class);
+
+        assertThat(k1Resp.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat(k2Resp.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+
+        String raw1 = extractKeyFromResponse(k1Resp.getBody());
+        String raw2 = extractKeyFromResponse(k2Resp.getBody());
+        assertThat(raw1.length()).isEqualTo(40);
+        assertThat(raw2.length()).isEqualTo(40);
+
+        String prefix1 = raw1.substring(0, 20);
+        String prefix2 = raw2.substring(0, 20);
+        assertThat(prefix1).isNotEqualTo(prefix2);
+        assertThat(apiKeyRepository.findByKeyPrefix(prefix1)).isPresent();
+        assertThat(apiKeyRepository.findByKeyPrefix(prefix2)).isPresent();
+
+        HttpHeaders truncatedHeaders = new HttpHeaders();
+        truncatedHeaders.set("X-API-Key", raw1.substring(0, 12));
+        ResponseEntity<String> truncatedResp = restTemplate.exchange(
+                url("/v1/example-resource"),
+                HttpMethod.GET,
+                new HttpEntity<>(truncatedHeaders),
+                String.class
+        );
+        assertThat(truncatedResp.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
     }
 
     private String url(String path) {

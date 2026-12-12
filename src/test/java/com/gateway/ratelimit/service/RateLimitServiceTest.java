@@ -39,7 +39,30 @@ class RateLimitServiceTest {
     }
 
     @Test
-    void tryConsume_usesBucketKeyedByApiKeyId() {
+    void tryConsume_usesBucketKeyedByTenantOwnerIdWhenPresent() {
+        ApiKey apiKey = apiKey(7L, "STARTER");
+        apiKey.setOwnerId(42L);
+        RateLimitTier tier = new RateLimitTier();
+        tier.setTier("STARTER");
+        tier.setRequestsPerMinute(60);
+        tier.setBurstCapacity(10);
+
+        ConsumptionProbe consumed = ConsumptionProbe.consumed(9L, 60_000_000_000L);
+
+        when(tierService.getTier("STARTER")).thenReturn(tier);
+        when(proxyManager.getProxy(eq("bucket:tenant:42"), any())).thenReturn(bucket);
+        when(bucket.tryConsumeAndReturnRemaining(1)).thenReturn(consumed);
+
+        ConsumptionProbe result = rateLimitService.tryConsume(apiKey);
+
+        assertThat(result.isConsumed()).isTrue();
+        assertThat(result.getRemainingTokens()).isEqualTo(9L);
+        verify(proxyManager).getProxy(eq("bucket:tenant:42"), any());
+        verify(bucket).tryConsumeAndReturnRemaining(1);
+    }
+
+    @Test
+    void tryConsume_fallsBackToApiKeyIdWhenOwnerIdIsNull() {
         ApiKey apiKey = apiKey(7L, "STARTER");
         RateLimitTier tier = new RateLimitTier();
         tier.setTier("STARTER");
@@ -78,6 +101,79 @@ class RateLimitServiceTest {
 
         assertThat(result.isConsumed()).isFalse();
         assertThat(result.getNanosToWaitForRefill()).isEqualTo(1000L);
+    }
+
+    @Test
+    void evaluate_failClosed_returns503WhenRedisThrows() {
+        RateLimitService service = new RateLimitService(proxyManager, tierService, RateLimitFallbackMode.FAIL_CLOSED);
+        ApiKey apiKey = apiKey(9L, "STARTER");
+        RateLimitTier tier = starterTier();
+
+        when(tierService.getTier("STARTER")).thenReturn(tier);
+        when(proxyManager.getProxy(anyString(), any())).thenThrow(new RuntimeException("Redis down"));
+
+        RateLimitResult result = service.evaluate(apiKey);
+
+        assertThat(result.allowed()).isFalse();
+        assertThat(result.serviceUnavailable()).isTrue();
+        assertThat(result.mode()).isEqualTo("FAIL_CLOSED");
+    }
+
+    @Test
+    void evaluate_failOpen_allowsWhenRedisThrows() {
+        RateLimitService service = new RateLimitService(proxyManager, tierService, RateLimitFallbackMode.FAIL_OPEN);
+        ApiKey apiKey = apiKey(10L, "STARTER");
+        RateLimitTier tier = starterTier();
+
+        when(tierService.getTier("STARTER")).thenReturn(tier);
+        when(proxyManager.getProxy(anyString(), any())).thenThrow(new RuntimeException("Redis down"));
+
+        RateLimitResult result = service.evaluate(apiKey);
+
+        assertThat(result.allowed()).isTrue();
+        assertThat(result.serviceUnavailable()).isFalse();
+        assertThat(result.mode()).isEqualTo("FAIL_OPEN");
+    }
+
+    @Test
+    void evaluate_localFallback_enforcesLocalBurstWhenRedisThrows() {
+        RateLimitService service = new RateLimitService(proxyManager, tierService, RateLimitFallbackMode.LOCAL_FALLBACK);
+        ApiKey apiKey = apiKey(11L, "STARTER");
+        RateLimitTier tier = starterTier();
+        tier.setBurstCapacity(2);
+
+        when(tierService.getTier("STARTER")).thenReturn(tier);
+        when(proxyManager.getProxy(anyString(), any())).thenThrow(new RuntimeException("Redis down"));
+
+        assertThat(service.evaluate(apiKey).allowed()).isTrue();
+        assertThat(service.evaluate(apiKey).allowed()).isTrue();
+        RateLimitResult third = service.evaluate(apiKey);
+        assertThat(third.allowed()).isFalse();
+        assertThat(third.serviceUnavailable()).isFalse();
+        assertThat(third.mode()).isEqualTo("LOCAL_FALLBACK");
+    }
+
+    @Test
+    void evaluate_disabled_allowsWithoutCallingRedis() {
+        RateLimitService service = new RateLimitService(proxyManager, tierService, RateLimitFallbackMode.FAIL_CLOSED, false);
+        ApiKey apiKey = apiKey(12L, "STARTER");
+        RateLimitTier tier = starterTier();
+
+        when(tierService.getTier("STARTER")).thenReturn(tier);
+
+        RateLimitResult result = service.evaluate(apiKey);
+
+        assertThat(result.allowed()).isTrue();
+        assertThat(result.serviceUnavailable()).isFalse();
+        assertThat(result.mode()).isEqualTo("DISABLED");
+    }
+
+    private RateLimitTier starterTier() {
+        RateLimitTier tier = new RateLimitTier();
+        tier.setTier("STARTER");
+        tier.setRequestsPerMinute(60);
+        tier.setBurstCapacity(10);
+        return tier;
     }
 
     private ApiKey apiKey(Long id, String tier) {

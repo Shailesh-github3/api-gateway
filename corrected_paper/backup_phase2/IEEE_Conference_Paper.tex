@@ -1,0 +1,483 @@
+\documentclass[conference,a4paper]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{microtype}
+\usepackage{balance}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\begin{document}
+
+\title{Empirical Evaluation of Rate-Limit Fallback Strategies and Constant-Time API-Key Digest Verification in Multi-Tenant API Gateways}
+
+\author{\IEEEauthorblockN{Shailesh Kumar G}
+\IEEEauthorblockA{\textit{Department of Information Technology} \\
+\textit{Saveetha Engineering College}\\
+Chennai, Tamil Nadu, India}
+}
+
+\maketitle
+
+\begin{abstract}
+Shared multi-tenant API gateways must isolate tenants from noisy-neighbor traffic, limit timing side channels during credential verification, and preserve predictable behavior when the centralized state store degrades. We present and empirically evaluate a containerized Spring Boot~4.1.0 multi-tenant API gateway combining 72-bit prefix-indexed SHA-256 verification with constant-time digest comparison, cache-first authentication with bounded per-IP invalid-key throttling, Redis metadata caching, and authoritative per-tenant Bucket4j token-bucket rate limiting with fail-closed, fail-open, and local Caffeine fallback modes. Using Toxiproxy fault injection and k6 load generation (five independent runs per mode under 3000~ms Redis latency plus hard outages), we measure availability, tail latency, and quota leakage. Inside the $[16,44)$~s steady-state degradation window, fail-closed drops availability to 0.00\%, whereas fail-open (89.46\% mean) and local Caffeine fallback (68.31\% mean) preserve partial continuity at 6.53--7.01~s median latency. Under single-node hard outages, local fallback enforces the 10-request burst cap without over-quota leakage. Under multi-tenant noisy-neighbor flooding, the gateway throttles 97.20\% of aggressive \texttt{STARTER} traffic while preserving 100\% acceptance for a \texttt{PRO} tenant ($J=0.8850$). Batched JVM microbenchmarking shows no detectable position-dependent timing signal for \texttt{MessageDigest.isEqual()} ($p=0.9559$), and PostgreSQL B-tree prefix lookups remain sub-millisecond up to 1,000,000 keys.
+\end{abstract}
+
+\begin{IEEEkeywords}
+API Gateway, Multi-Tenant Systems, Noisy Neighbor Problem, Rate Limiting, Redis, Tenant Isolation, Distributed Systems, Timing Side-Channel
+\end{IEEEkeywords}
+
+\section{Introduction}
+Multi-tenant API gateways enforce authentication, authorization, and resource-consumption controls at a shared ingress boundary, mitigating primary API risks such as Broken Authentication (API2) and Unrestricted Resource Consumption (API4)~\cite{b1}. However, consolidating competing tenants onto shared application and state-store infrastructure~\cite{b2,b3} introduces two coupled challenges: (i) the \emph{noisy-neighbor problem}, where an aggressive or compromised tenant exhausts shared gateway or backend capacity and degrades performance for well-behaved tenants~\cite{b3}, and (ii) credential verification paths that either leak secret structure via timing side channels~\cite{b4} or degrade linearly with key-store size.
+
+Enforcing a single global rate limit across all callers fails to isolate tenants because high-volume traffic from one tenant consumes capacity needed by others. Conversely, enforcing independent per-tenant quotas across distributed gateway instances requires coordination~\cite{b5}: uncoordinated node-local counters permit global quota drift, whereas centralized Redis counters add network round-trip latency and a single availability dependency. When Redis degrades, the gateway must explicitly trade strict global quota integrity against request admission through selectable fallback modes.
+
+In parallel, security guidance recommends constant-time comparison to limit timing side channels~\cite{b6}, yet developers rarely verify whether Java's standard primitives avoid measurable timing signals under modern Just-In-Time (JIT) compilation, or quantify end-to-end authentication latency across orders of magnitude of provisioned keys.
+
+\vspace{4pt}
+\noindent This paper makes the following contributions:
+\vspace{4pt}
+
+\begin{enumerate}
+    \item \textbf{Multi-Tenant Gateway Architecture:} We implement a stateless Spring Boot~4.1.0 gateway integrating 192-bit \texttt{SecureRandom} keys, a 20-character (72-bit) B-tree prefix index with lazy legacy compatibility, SHA-256 verification via \texttt{MessageDigest.isEqual()}, cache-first authentication with bounded per-IP invalid-key throttling, Redis metadata caching (60~s TTL) with PostgreSQL fallback, authoritative per-tenant Bucket4j rate limiting (\texttt{bucket:tenant:<ownerId>}), and backpressure-bounded asynchronous usage logging.
+    \item \textbf{Fallback Evaluation (RQ1):} We benchmark \texttt{FAIL\_CLOSED}, \texttt{FAIL\_OPEN}, and \texttt{LOCAL\_FALLBACK} under Toxiproxy-injected 3000~ms Redis latency (10~VUs, five runs/mode) and hard connection-refusal outages.
+    \item \textbf{Timing Verification (RQ2a):} Using a randomized batched Java~21 microbenchmark, we statistically compare \texttt{String.equals()} against \texttt{MessageDigest.isEqual()} across nine mismatch offsets.
+    \item \textbf{Key-Inventory Scalability (RQ2b):} We measure gateway latency and PostgreSQL \texttt{EXPLAIN ANALYZE} execution across 100, 10,000, and 1,000,000 deterministic keys.
+    \item \textbf{Noisy-Neighbor Isolation (RQ3):} Across baseline, normal, and three noisy-neighbor runs, we evaluate per-tenant throughput, acceptance rate, p99 latency, Jain's Fairness Index, and container resource footprint.
+\end{enumerate}
+
+\section{Related Work}
+Brumley and Boneh~\cite{b4} demonstrated that statistical analysis of execution-time differences enables remote recovery of OpenSSL RSA private keys over local networks, establishing timing side channels as a practical threat. The OWASP API Security Top~10~\cite{b1} identifies Broken Authentication (API2) and Unrestricted Resource Consumption (API4) as primary API risks. While the OWASP Authentication Cheat Sheet~\cite{b6} focuses on password-hash verification and uniform authentication responses to limit side-channel and brute-force exposure, high-entropy API keys verified via SHA-256 digests apply the same constant-time comparison principle using Java~21's \texttt{MessageDigest.isEqual()}~\cite{b7}.
+
+In multi-tenant SaaS systems, Kwok et al.~\cite{b2} introduced a shared-instance architecture for electronic contract management using tenant-scoped configuration and data partitioning, while Walraven et al.~\cite{b3} demonstrated adaptive performance-isolation middleware to prevent noisy-neighbor degradation across competing tenants. Our work extends these principles to the API gateway layer by empirically evaluating how shared-store failures, noisy-neighbor floods, and authentication scale affect security and availability guarantees.
+
+For distributed rate limiting, Raghavan et al.~\cite{b5} emulated a single shared token bucket across distributed cloud limiters using a gossip-based peer-to-peer protocol without a central store. In contrast, our gateway uses centralized Redis~\cite{b8} with Bucket4j~\cite{b9} Compare-And-Swap (CAS) atomic updates for global consistency while Redis is healthy, falling back to local Caffeine buckets on fault. Drawing on standard rate-limiting literature~\cite{b5,b8,b9} (Table~\ref{tab:algos}), Fixed Window Counters require $O(1)$ state but allow $2\times$ boundary spikes; Sliding Window Logs eliminate boundary spikes at $O(N)$ memory cost; Sliding Window Counters smooth boundary transitions in $O(1)$ space while still permitting bursts within the active window; Leaky Bucket enforces a fixed drain rate; and Token Bucket pairs sustained refill rate $r$ with explicit burst capacity $B$ in $O(1)$ state. We selected Token Bucket because multi-tenant SLAs define both per-minute quotas and burst allowances, instrumenting Toxiproxy~\cite{b10} and k6~\cite{b11} under HTTP~429 / \texttt{Retry-After} semantics~\cite{b12}.
+
+\begin{table}[t]
+\caption{Classical Rate-Limiting Algorithms (Synthesized from~\cite{b5,b8,b9})}
+\begin{center}
+\setlength{\tabcolsep}{2.5pt}
+\footnotesize
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{Algorithm} & \textbf{Mem} & \textbf{Burst Tolerance} & \textbf{Boundary} & \textbf{Dist. Sync} & \textbf{Multi-Tenant Fit} \\
+\midrule
+Fixed Window & $O(1)$ & Window bursts & $2\times$ spike & Atomic INCR & Moderate \\
+Sliding Log & $O(N)$ & Window bursts & None & Sorted Set & High RAM cost \\
+Sliding Counter & $O(1)$ & Window bursts & Smoothed & Dual-key & Fixed-rate SLAs \\
+Leaky Bucket & $O(1)$ & Fixed drain & None & CAS / Lua & Strict shaping \\
+\textbf{Token Bucket} & $\mathbf{O(1)}$ & \textbf{Explicit cap $B$} & \textbf{None} & \textbf{CAS / Lua} & \textbf{Tiered SLAs} \\
+\bottomrule
+\end{tabular}%
+}
+\label{tab:algos}
+\end{center}
+\end{table}
+
+\section{System Architecture and Design}
+As illustrated in Fig.~\ref{fig:arch}, incoming requests traverse two ordered Spring Security filter chains: an administrative chain (\texttt{/admin/**}) protected by HTTP Basic authentication and an API chain enforcing stateless per-request validation.
+
+\begin{figure}[t]
+\centerline{\includegraphics[width=\columnwidth]{paper_figures/fig1_architecture.png}}
+\caption{Multi-tenant Spring Boot 4.1.0 API gateway architecture, filter chain, and Redis fallback paths.}
+\label{fig:arch}
+\end{figure}
+
+\subsection{API-Key Lifecycle and Constant-Time Digest Verification}
+Keys are generated via \texttt{SecureRandom} (24 random bytes, 192 bits of entropy), URL-safe Base64-encoded into 32 characters, and prefixed with \texttt{sk\_live\_} (8 characters), yielding a 40-character raw key. PostgreSQL~16 (\texttt{api\_keys}) persists a 20-character prefix (\texttt{key\_prefix VARCHAR(20)}) under a unique B-tree index (\texttt{idx\_apikeys\_prefix}) alongside the 64-character hexadecimal SHA-256 digest (\texttt{key\_hash}). Because \texttt{sk\_live\_} occupies 8 fixed characters, \texttt{key\_prefix} retains 12 random Base64URL characters (72 bits of entropy), yielding a birthday-paradox collision probability of $\approx 1.06 \times 10^{-10}$ at $10^6$ keys. For backward compatibility with pre-existing 12-character prefix rows, \texttt{ApiKeyService.verify()} falls back to a 12-character lookup on a 20-character miss and, only after successful SHA-256 verification of a non-revoked key, atomically upgrades \texttt{key\_prefix} to 20 characters in an isolated transaction.
+
+On each request, \texttt{ApiKeyAuthFilter} resolves the client IP via \texttt{PreAuthThrottleService.resolveClientIp()}, which uses \texttt{request.getRemoteAddr()} directly and ignores \texttt{X-Forwarded-For} unless \texttt{trust-forwarded-for=true} and the immediate peer belongs to \texttt{trusted-proxies}. After rejecting malformed ($<20$-character) keys (throttled at HTTP~429 if the IP budget is exhausted), \texttt{ApiKeyAuthFilter} executes a \emph{cache-first} check (\texttt{verifyFromCacheOnly()}): if the key hits Redis (\texttt{apikey:meta:<prefix>}, 60~s TTL) and passes revocation and \texttt{MessageDigest.isEqual()}~\cite{b7} checks, the request proceeds immediately—even if another client behind the same NAT/proxy exhausted the IP failure budget. On a cache miss (or Redis error), \texttt{ApiKeyAuthFilter} checks \texttt{PreAuthThrottleService} (Caffeine \texttt{maximumSize=10,000}, 5~min idle expiry, burst~15, refill~30~failures/min) before querying PostgreSQL, returning HTTP~429 with ceiling \texttt{Retry-After} (2~s at 30/min) without touching the database. Unthrottled misses query PostgreSQL, validate SHA-256 via \texttt{MessageDigest.isEqual()}, and repopulate Redis only on DB hits. Administrative revocation marks \texttt{revoked = true} in PostgreSQL and performs best-effort Redis eviction; if Redis is unreachable during revocation or a concurrent read repopulates the cache from a pre-revoke snapshot, a revoked entry can remain usable up to its 60~s TTL. \texttt{ScopeValidationFilter} then verifies required endpoint scopes (e.g., \texttt{read} on \texttt{/v1/**}), returning HTTP~403 on mismatch.
+
+\subsection{Distributed Rate Limiting, Mathematical Model, and Fallback}
+\texttt{RateLimitFilter} delegates quota checks to \texttt{RateLimitService}, which resolves each tenant's authoritative SLA tier from PostgreSQL (\texttt{tenants} joined with \texttt{rate\_limit\_tiers}, Table~\ref{tab:sla})—rejecting mixed-tier key creation and invalidating both Redis and local buckets upon explicit tier changes—and enforces shared per-tenant buckets (\texttt{bucket:tenant:<ownerId>}) across all API keys belonging to the same tenant via Bucket4j's \texttt{JedisBasedProxyManager} using Compare-And-Swap (CAS) atomic updates.
+
+\begin{table}[!htbp]
+\caption{Configured Tenant SLA Tiers (\texttt{V2\_\_create\_rate\_limit\_tiers.sql})}
+\begin{center}
+\setlength{\tabcolsep}{3.5pt}
+\footnotesize
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lrrl@{}}
+\toprule
+\textbf{Tenant Tier} & \textbf{Requests / Min} & \textbf{Burst Capacity ($B$)} & \textbf{Enforced Scope} \\
+\midrule
+\texttt{STARTER} & 60 & 10 & \texttt{read} on \texttt{/v1/**} \\
+\texttt{PRO} & 600 & 100 & \texttt{read} on \texttt{/v1/**} \\
+\texttt{ENTERPRISE} & 6,000 & 1,000 & \texttt{read} on \texttt{/v1/**} \\
+\bottomrule
+\end{tabular}%
+}
+\label{tab:sla}
+\end{center}
+\end{table}
+
+The theoretical Token Bucket model tracks available tokens $T(t)$ given bucket capacity $B$, refill rate $r = \text{RPM}/60$ tokens/s, last update time $t_0$, and request cost $c = 1$:
+\begin{equation}
+T(t) = \min\bigl(B,\, T(t_0) + r \cdot (t - t_0)\bigr)
+\label{eq:refill}
+\end{equation}
+A request is admitted if and only if $T(t) \ge c$, updating $T(t) \leftarrow T(t) - c$. In the actual implementation, Bucket4j's \texttt{refillGreedy} strategy computes continuous nanosecond-precision token replenishment inside an atomic Redis CAS state transition rather than a discrete background timer.
+
+As shown in Fig.~\ref{fig:flow} and Algorithm~1, strict global quota consistency holds only while Redis is healthy. When Redis throws a connection or timeout exception, \texttt{RateLimitService.evaluate()} executes the configured \texttt{RateLimitFallbackMode}:
+\begin{itemize}
+    \item \texttt{FAIL\_CLOSED}: Rejects the request with HTTP~503 (\textit{Service Unavailable}) and \texttt{Retry-After: 1}.
+    \item \texttt{FAIL\_OPEN}: Admits the request immediately without quota enforcement.
+    \item \texttt{LOCAL\_FALLBACK}: Evaluates an instance-local Caffeine cache (\texttt{maximumSize=100,000}, 10~min idle expiry) holding per-tenant Bucket4j token buckets (\texttt{bucket:tenant:<ownerId>}), returning HTTP~200 or HTTP~429 (with \texttt{Retry-After}). On first Redis failure per instance, the local bucket initializes with full \texttt{tier.getBurstCapacity()} without deducting prior Redis consumption, permitting temporary per-instance burst amplification across multi-node clusters.
+\end{itemize}
+
+\begin{figure}[t]
+\centerline{\includegraphics[width=\columnwidth]{paper_figures/fig1b_request_flow.png}}
+\caption{Request processing flow showing Redis cache-miss fallback and rate-limit fault branches.}
+\label{fig:flow}
+\end{figure}
+
+\begin{figure}[!htbp]
+\noindent\rule{\columnwidth}{0.8pt}\par\vspace{2pt}
+\noindent\textbf{Algorithm 1} Gateway Request Authentication and Fallback Evaluation\par\vspace{-4pt}
+\noindent\rule{\columnwidth}{0.4pt}
+\begin{algorithmic}[1]
+\REQUIRE HTTP request $req$ with header \texttt{X-API-Key} $k$, trusted client IP $ip$
+\IF{$k = \text{null}$ \OR $|k| < 20$}
+    \IF{$\text{PreAuthThrottle.isThrottled}(ip)$} \RETURN HTTP 429 (\texttt{Retry-After}) \ENDIF
+    \STATE $\text{PreAuthThrottle.recordFailure}(ip)$; \RETURN HTTP 401
+\ENDIF
+\STATE $c \leftarrow \text{ApiKeyService.verifyFromCacheOnly}(k)$
+\IF{$c.\text{status} = \texttt{HIT\_VALID}$}
+    \STATE $meta \leftarrow c.\text{apiKey}$
+\ELSIF{$c.\text{status} = \texttt{HIT\_INVALID}$}
+    \IF{$\text{PreAuthThrottle.isThrottled}(ip)$} \RETURN HTTP 429 (\texttt{Retry-After}) \ENDIF
+    \STATE $\text{PreAuthThrottle.recordFailure}(ip)$; \RETURN HTTP 401
+\ELSE
+    \IF{$\text{PreAuthThrottle.isThrottled}(ip)$} \RETURN HTTP 429 (\texttt{Retry-After}) \ENDIF
+    \STATE $meta \leftarrow \text{ApiKeyService.verify}(k)$ (PG lookup + lazy $k[0..11]$)
+    \IF{$meta = \text{null}$}
+        \STATE $\text{PreAuthThrottle.recordFailure}(ip)$; \RETURN HTTP 401
+    \ENDIF
+\ENDIF
+\IF{$req.uri$ starts with \texttt{/v1/} \AND $\texttt{read} \notin meta.scopes$}
+    \RETURN HTTP 403 (Forbidden)
+\ENDIF
+\STATE $tier \leftarrow \text{TierService.getTier}(meta.tier)$
+\STATE \textbf{if} $\neg rateLimitEnabled$ \textbf{then} \RETURN HTTP 200 (OK)
+\STATE \textbf{try} (Redis Bucket4j CAS):
+\STATE \hspace{1em} $probe \leftarrow \text{RedisBucketCAS}(\texttt{bucket:tenant:} + meta.ownerId, tier)$
+\STATE \hspace{1em} \RETURN \textbf{if} $probe.consumed$ \textbf{then} 200 \textbf{else} 429
+\STATE \textbf{catch} $\text{RedisException}$:
+\IF{$mode = \texttt{FAIL\_CLOSED}$}
+    \RETURN HTTP 503 (Service Unavailable)
+\ELSIF{$mode = \texttt{FAIL\_OPEN}$}
+    \RETURN HTTP 200 (OK)
+\ELSE
+    \STATE $lb \leftarrow \text{Caffeine.get}(\texttt{bucket:tenant:} + meta.ownerId, tier)$
+    \RETURN \textbf{if} $lb.\text{tryConsume}(1)$ \textbf{then} 200 \textbf{else} 429
+\ENDIF
+\end{algorithmic}
+\noindent\rule{\columnwidth}{0.8pt}
+\end{figure}
+
+\subsection{Asynchronous Usage Logging and Rollup}
+Protected endpoints emit \texttt{UsageEvent} records to an \texttt{@Async} executor (\texttt{core=4}, \texttt{max=8}, \texttt{queue=500}) configured with \texttt{CallerRunsPolicy} backpressure to decouple PostgreSQL writes from request latency under normal load; however, if the 500-task queue saturates, \texttt{CallerRunsPolicy} executes the persistence task synchronously on the calling HTTP thread. A nightly ShedLock-coordinated job aggregates events into \texttt{usage\_daily\_rollup} and prunes raw rows older than 30~days.
+
+\section{Experimental Methodology}
+All server experiments were executed on a single-host Windows~11 environment (Table~\ref{tab:env}) against the frozen gateway build (commit \texttt{edd2c66}) with pre-authentication throttling configured at burst~15 and 30~failures/min (\texttt{trust-forwarded-for=false}).
+
+\begin{table}[!htbp]
+\caption{Experimental Testbed Environment Specifications}
+\begin{center}
+\setlength{\tabcolsep}{3pt}
+\footnotesize
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Component} & \textbf{Verified Specification / Parameters} \\
+\midrule
+Processor \& RAM & 12th Gen Intel Core i5-1235U (10C/12T), 15.69~GB RAM \\
+OS \& Container & Windows 11 Home (Build 26300), WSL2, Docker Engine 29.7.2 \\
+Gateway Stack & Java 21.0.8, Spring Boot 4.1.0, Bucket4j 8.19.0, Caffeine 3.2.4 \\
+State \& Storage & Redis 7-alpine (Jedis), PostgreSQL 16-alpine (Flyway) \\
+Fault \& Load & Toxiproxy 2.9.0, k6 v2.2.0 \\
+RQ3 Workloads & 35~s (5~s warm-up excl.); ST 4 VUs/0.1~s, PRO 1 VU/0.2~s \\
+\bottomrule
+\end{tabular}%
+}
+\label{tab:env}
+\end{center}
+\end{table}
+
+\subsection{RQ1: Redis Fault-Injection and Hard-Outage Protocol}
+The gateway container was routed to Redis through Toxiproxy with a 500~ms Jedis/Spring Redis client timeout. Availability is defined as $\text{Availability (\%)} = (N_{200}/N_{\text{total}})\times 100$, and latency percentiles (p50, p95, p99) include timed-out requests recorded at k6's 8000~ms timeout. Two fault scenarios were evaluated across all three fallback modes:
+\begin{enumerate}
+    \item \textbf{Latency Degradation (RQ1a):} Using an \texttt{ENTERPRISE} key (6,000~req/min, burst~1,000) to avoid normal quota throttling, we ran five independent 60~s k6 runs per mode (10~VUs, 0.25~s think time, 8000~ms HTTP timeout) comprising a 0--15~s healthy baseline, a 15--45~s fault window with 3000~ms upstream latency injected via Toxiproxy, and a 45--60~s recovery window. Using a window-classification rule fixed prior to the five confirmatory runs ($\text{start} = \text{end} - \text{duration}$, informed by earlier exploratory boundary observations), we partition each run into five complete, non-overlapping classes: \textsc{Baseline} ($\text{end} < 15$~s), \textsc{Cross-Start} ($\text{start} < 16$~s and $15 \le \text{end} < 44$~s), steady-state \textsc{In-Fault} ($\text{start} \ge 16$~s and $\text{end} < 44$~s), \textsc{Cross-Recovery} ($\text{start} < 45$~s and $\text{end} \ge 44$~s), and \textsc{Recovery} ($\text{start} \ge 45$~s).
+    \item \textbf{Hard Outage Burst (RQ1b):} Using a \texttt{STARTER} key (burst~10, 60~req/min), 25 sequential requests were issued immediately after disabling \texttt{redis\_proxy} (\texttt{enabled=false}) to measure exact single-instance admission, throttling, and rejection counts without timeout inflation.
+\end{enumerate}
+
+\subsection{RQ2a: Timing-Safety Microbenchmark}
+To overcome Windows \texttt{System.nanoTime()} ($\approx 100$~ns) quantization and JIT ordering bias, we warmed up both \texttt{String.equals()} and \texttt{MessageDigest.isEqual()} for 100,000 iterations on 64-character SHA-256 hex digests, then collected 500 batched samples (1,000 operations per sample) in randomized position order across nine mismatch offsets $\{0, 8, 16, 24, 32, 40, 48, 56, 63\}$ ($N = 4,500$ samples per method). Endpoint comparison between offset~0 ($n_0=500$) and offset~63 ($n_{63}=500$) used Welch's $t$-test and independent-samples Cohen's $d = (\bar{x}_{63} - \bar{x}_0)/s_{\text{pooled}}$ (computed directly from raw sample variances), while monotonic trend across all nine offsets ($N=4,500$) used Spearman rank correlation ($\rho$).
+
+\subsection{RQ2b: Key-Inventory Scalability}
+PostgreSQL was seeded sequentially to 100, 10,000, and 1,000,000 rows in \texttt{api\_keys} on the same running gateway container using deterministic 20-character sequential benchmark prefixes (\texttt{sk\_live\_} + 12 hex digits) followed by \texttt{ANALYZE}; this isolates B-tree indexing scalability on the 20-character prefix column without triggering legacy fallback, while random prefix collision resistance is governed analytically by the 72-bit production prefix. At each scale, we measured (i) 10~s k6 cache-hit latency (2~VUs, \texttt{ENTERPRISE} key), (ii) 30 sequential cache-miss HTTP requests after evicting the key's 20-character Redis metadata, and (iii) 10 repetitions of PostgreSQL \texttt{EXPLAIN ANALYZE} comparing B-tree index scan against sequential scan.
+
+\subsection{RQ3: Noisy-Neighbor Isolation, Fairness, and Resource Footprint}
+We evaluated multi-tenant isolation using two independent keys (\texttt{STARTER} and \texttt{PRO}) over 35~s k6 runs on freshly recreated gateway containers per scenario; excluding the initial 5~s warm-up yielded 28.97--29.33~s of measured traffic across: (A)~\textbf{Unthrottled Baseline} (\texttt{gateway.ratelimit.enabled=false}); (B)~\textbf{Normal Traffic} (\texttt{STARTER} 0.5~req/s, \texttt{PRO} 5~req/s); and (C/D)~\textbf{Three Repeated Noisy Runs} where \texttt{STARTER} floods at 4~VUs (0.1~s think time, $\approx 36$~req/s) while \texttt{PRO} remains at 5~req/s. Fairness is quantified via Jain's Fairness Index~\cite{b13}:
+\begin{equation}
+J(x_1, x_2, \dots, x_n) = \frac{\left(\sum_{i=1}^{n} x_i\right)^2}{n \sum_{i=1}^{n} x_i^2}
+\label{eq:jain}
+\end{equation}
+where $x_i = \min\bigl(1,\, \text{RPM}_{\text{accepted},i} / \text{RPM}_{\text{SLA},i}\bigr)$ normalizes accepted throughput against each tenant's configured SLA entitlement. Simultaneously, \texttt{docker stats} sampled container CPU\% and memory (MiB) at 1~s intervals across idle (10~s), Scenarios A--C, and recovery (10~s).
+
+\section{Results and Discussion}
+
+\subsection{RQ1: Availability, Tail Latency, and Quota Leakage}
+Fig.~\ref{fig:rq1} shows 1-second binned availability and p95 latency across the 60~s timeline (pooled across five runs per mode), while Table~\ref{tab:rq1} and Table~\ref{tab:rq1_runs} summarize RQ1a, per-run counts, and RQ1b.
+
+\begin{figure}[t]
+\centerline{\includegraphics[width=\columnwidth]{paper_figures/fig2_rq1_availability.png}}
+\caption{RQ1a: Gateway availability and p95 latency across fallback modes (10~VUs, 30~s fault window at 3000~ms Redis latency, five runs/mode).}
+\label{fig:rq1}
+\end{figure}
+
+\begin{table}[t]
+\caption{RQ1 Summary: 10-VU Latency Degradation (5 Runs/Mode) and Hard-Outage Burst}
+\begin{center}
+\setlength{\tabcolsep}{3pt}
+\footnotesize
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Metric} & \textbf{Fail-Closed} & \textbf{Fail-Open} & \textbf{Local Fallback} \\
+\midrule
+Baseline Avail. (\%) & 100.0 ($n{=}2815$) & 100.0 ($n{=}2806$) & 100.0 ($n{=}2797$) \\
+Steady Fault $[16,44)$~s & 0.00 ($n{=}90$) & 89.52 ($n{=}105$) & 69.32 ($n{=}88$) \\
+Per-Run Mean $\pm$ SD (\%) & $0.00 \pm 0.00$ & $89.46 \pm 11.08$ & $68.31 \pm 8.65$ \\
+Steady 200/503/TO & 0 / 63 / 27 & 94 / 0 / 11 & 61 / 0 / 27 \\
+Cross-Start 200/503/TO & 0 / 25 / 25 & 17 / 0 / 33 & 21 / 0 / 29 \\
+Cross-Recov. 200/503 & 23 / 6 & 34 / 0 & 44 / 0 \\
+Recovery Avail. (\%) & 100.0 ($n{=}2814$) & 100.0 ($n{=}2809$) & 100.0 ($n{=}2808$) \\
+Base p50 / p95 (ms) & 13.70 / 32.76 & 13.73 / 32.23 & 14.83 / 36.58 \\
+Steady p50/p95/p99 & 7021/8001/8002 & 6534/8001/8002 & 7012/8000/8002 \\
+\midrule
+Hard Outage 200/429/503 & 0 / 0 / 25 & 25 / 0 / 0 & 10 / 15 / 0 \\
+Outage Median Lat. (ms) & 39.42 & 47.75 & 40.82 \\
+\bottomrule
+\end{tabular}%
+}
+\label{tab:rq1}
+\end{center}
+\end{table}
+
+\begin{table}[t]
+\caption{RQ1a Per-Run Request Class Counts (B=Base, CS=Cross-Start, IF=In-Fault, CR=Cross-Recov., R=Recovery)}
+\begin{center}
+\setlength{\tabcolsep}{2.5pt}
+\footnotesize
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+\textbf{Run} & \textbf{B} & \textbf{CS} & \textbf{IF (200/503/TO)} & \textbf{CR} & \textbf{R} & \textbf{Total} \\
+\midrule
+FC R1 & 544 & 10 & 20 (0/15/5) & 5 & 561 & 1140 \\
+FC R2 & 562 & 10 & 16 (0/10/6) & 6 & 562 & 1156 \\
+FC R3 & 570 & 10 & 16 (0/10/6) & 6 & 563 & 1165 \\
+FC R4 & 569 & 10 & 20 (0/15/5) & 5 & 564 & 1168 \\
+FC R5 & 570 & 10 & 18 (0/13/5) & 7 & 564 & 1169 \\
+FO R1 & 550 & 10 & 22 (18/0/4) & 6 & 561 & 1149 \\
+FO R2 & 563 & 10 & 20 (15/0/5) & 6 & 561 & 1160 \\
+FO R3 & 564 & 10 & 24 (24/0/0) & 8 & 563 & 1169 \\
+FO R4 & 570 & 10 & 18 (18/0/0) & 6 & 561 & 1165 \\
+FO R5 & 559 & 10 & 21 (19/0/2) & 8 & 563 & 1161 \\
+LF R1 & 516 & 10 & 22 (18/0/4) & 19 & 561 & 1128 \\
+LF R2 & 570 & 10 & 18 (13/0/5) & 7 & 560 & 1165 \\
+LF R3 & 570 & 10 & 16 (10/0/6) & 6 & 564 & 1166 \\
+LF R4 & 570 & 10 & 16 (10/0/6) & 6 & 562 & 1164 \\
+LF R5 & 571 & 10 & 16 (10/0/6) & 6 & 561 & 1164 \\
+\bottomrule
+\end{tabular}%
+}
+\label{tab:rq1_runs}
+\end{center}
+\end{table}
+
+Under \emph{slow} Redis degradation (3000~ms latency), steady-state \textsc{In-Fault} ($[16,44)$~s) p50 latency reaches 6.53--7.02~s and p95/p99 reach 8.00~s across all three modes (Table~\ref{tab:rq1}, Table~\ref{tab:rq1_runs}). While per-span tracing was not attached to the k6 runs, this $\approx 6.5\text{--}7.0$~s inflation is consistent with a compounding hypothesis in which cache-first \texttt{verifyFromCacheOnly()} Redis lookups, \texttt{ApiKeyService.verify()} fallback/writes, \texttt{JedisPool} borrow checks (\texttt{testOnBorrow=true}), and Bucket4j CAS operations each encounter 500~ms client timeouts under 10 concurrent VUs, pushing 11--27 steady-state requests past k6's 8000~ms timeout. Inside steady-state \textsc{In-Fault}, fail-closed yields 0.00\% availability across all five runs ($n=90$ pooled, 63 HTTP~503, 27 timeouts), whereas fail-open ($89.46 \pm 11.08\%$, 94/105) and local fallback ($68.31 \pm 8.65\%$, 61/88) preserve partial continuity at multi-second degraded latency.
+
+Under a \emph{hard} Redis outage (Fig.~\ref{fig:rq1b}), requests complete in 39.42--47.75~ms median latency across all three modes. Across 25 burst requests against a fresh single-node quota of 10, fail-closed rejects all traffic (25~HTTP~503, 0\% leakage), fail-open admits all 25 requests (150\% over-quota leakage), and local Caffeine fallback enforces the 10-request single-instance burst limit (10~HTTP~200, 15~HTTP~429). All modes recover to 100\% availability upon proxy restoration.
+
+\begin{figure}[t]
+\centerline{\includegraphics[width=0.92\columnwidth]{paper_figures/fig2b_rq1_outage_burst.png}}
+\caption{RQ1b: Quota enforcement across 25 burst requests (quota = 10) under hard Redis outage.}
+\label{fig:rq1b}
+\end{figure}
+
+\subsection{RQ2a: Timing-Attack Resistance}
+Fig.~\ref{fig:rq2a} and Table~\ref{tab:rq2a} present the randomized batched JVM timing results. For \texttt{String.equals()}, median execution time increases non-monotonically from 4.000~ns at mismatch position~0 to 4.900~ns at position~63 (with minor dips at offsets 24 and 56; mean 5.016~ns to 6.356~ns), yielding a statistically significant difference between endpoints (Welch's $t = -2.9325$, $p = 0.0035$, Cohen's $d = 0.1855$) and positive rank correlation ($\rho = 0.3379$, $p = 1.34 \times 10^{-120}$ across $N=4,500$ samples).
+
+\begin{figure}[t]
+\centerline{\includegraphics[width=\columnwidth]{paper_figures/fig3_rq2a_timing.png}}
+\caption{RQ2a: Median and IQR execution time across mismatch positions for \texttt{String.equals()} vs. \texttt{MessageDigest.isEqual()}.}
+\label{fig:rq2a}
+\end{figure}
+
+\begin{table}[t]
+\caption{RQ2a Statistical Comparison (500 Batched Samples/Position)}
+\begin{center}
+\setlength{\tabcolsep}{3pt}
+\footnotesize
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lcc@{}}
+\toprule
+\textbf{Metric} & \textbf{String.equals()} & \textbf{MessageDigest.isEqual()} \\
+\midrule
+Overall Mean (ns/op) & 5.685 & 77.300 \\
+Overall Median (ns/op) & 4.700 & 66.200 \\
+Pos 0$\rightarrow$63 Med. (ns) & 4.000 $\rightarrow$ 4.900 & 66.200 $\rightarrow$ 66.200 \\
+Welch's $t$ (0 vs. 63) & $-2.9325$ ($p=0.0035$) & $-0.2848$ ($p=0.7758$) \\
+Cohen's $d$ & 0.1855 & 0.0180 \\
+Spearman $\rho$ & 0.3379 ($p<10^{-119}$) & 0.0008 ($p=0.9559$) \\
+\bottomrule
+\end{tabular}%
+}
+\label{tab:rq2a}
+\end{center}
+\end{table}
+
+In contrast, \texttt{MessageDigest.isEqual()} exhibits a flat 66.200~ns median across all positions ($p = 0.7758$ between endpoints, Cohen's $d = 0.0180$, $\rho = 0.0008, p = 0.9559$ across $N=4,500$ samples), showing no statistically detectable position-dependent timing difference under this microbenchmark (though a non-significant microbenchmark result does not prove absence of timing leakage elsewhere in the stack). Although constant-time comparison incurs a $\approx 14\times$ median overhead relative to short-circuiting \texttt{String.equals()} (66.2~ns vs. 4.7~ns), 66~ns is negligible compared to millisecond-scale network and database operations.
+
+\subsection{RQ2b: Authentication Scalability}
+Fig.~\ref{fig:rq2b} and Table~\ref{tab:rq2b} show gateway and database latency from 100 to 1,000,000 deterministic 20-character keys. End-to-end cache-hit p50 latency remains bounded across scales (14.92~ms at 100 keys, 18.01~ms at 10K, and 10.81~ms at 1M); because the three scales ran sequentially on the same container, the lower 1M latency is confounded with cumulative JVM and connection-pool warm-up rather than attributable to scale. Cache-miss p50 latency stays between 26.52~ms and 34.32~ms. At the database layer, 10-repetition PostgreSQL \texttt{EXPLAIN ANALYZE} measurements show sub-millisecond B-tree index lookup medians across all three scales (0.072~ms at 100 [mean 0.071~ms], 0.086~ms at 10K [mean 0.102~ms], and 0.097~ms at 1M [mean 0.166~ms]), whereas disabling the index forces a sequential scan that degrades from 0.067~ms to 56.350~ms median (62.007~ms mean) at 1M rows (a $581\times$ median penalty).
+
+\begin{figure}[t]
+\centerline{\includegraphics[width=\columnwidth]{paper_figures/fig4_rq2b_scale.png}}
+\caption{RQ2b: (a) End-to-end gateway p50 latency and (b) PostgreSQL lookup time (log scale) from 100 to 1,000,000 keys.}
+\label{fig:rq2b}
+\end{figure}
+
+\begin{table}[!htbp]
+\caption{RQ2b Latency Scaling Across 100 to 1,000,000 API Keys}
+\begin{center}
+\setlength{\tabcolsep}{3pt}
+\footnotesize
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Measurement Layer} & \textbf{100 Keys} & \textbf{10K Keys} & \textbf{1M Keys} \\
+\midrule
+Cache Hit p50/p95 (ms) & 14.92 / 29.66 & 18.01 / 29.13 & 10.81 / 19.09 \\
+DB Miss p50/p95 (ms) & 31.82 / 45.64 & 34.32 / 57.49 & 26.52 / 43.45 \\
+PG B-Tree Index Med (ms) & 0.072 & 0.086 & 0.097 \\
+PG Seq. Scan Med (ms) & 0.067 & 1.623 & 56.350 \\
+\bottomrule
+\end{tabular}%
+}
+\label{tab:rq2b}
+\end{center}
+\end{table}
+
+\subsection{RQ3: Noisy-Neighbor Isolation, Fairness, and Footprint}
+Table~\ref{tab:nn} and Figs.~\ref{fig:nn_tp}--\ref{fig:nn_jain} summarize the multi-tenant isolation runs (verified by an independent pure-Python recalculation script). Under Scenario~B (normal load), both tenants achieve 0\% rejection and $J = 0.9964$. Across three repeated noisy runs (C1--C3), \texttt{STARTER} floods at 35.22--35.69~req/s, of which 97.19\%--97.21\% is rejected with HTTP~429, capping accepted throughput at 0.99~req/s (matching its 60~req/min entitlement).
+
+Meanwhile, \texttt{PRO} maintains 100\% request acceptance (4.64--4.70~req/s, 0\% HTTP~429) with p99 latency of 22.57--34.40~ms (mean 28.02~ms) across C1--C3, compared with 42.47~ms in unthrottled Scenario~A and 79.35~ms in Scenario~B. Because each scenario ran on a freshly recreated container, cross-scenario p99 differences cannot be attributed to inter-run JVM warm-up; the lower p99 in C1--C3 coincides with higher within-run request volume ($\approx 1,033\text{--}1,041$ \texttt{STARTER} requests warming the fresh JVM versus $\approx 148$ total requests in Scenario~B), alongside small-sample tail variance in the 133-request \texttt{PRO} window. Normalized Jain's fairness averages 0.8850 during noisy runs because \texttt{STARTER} saturates 100\% of its quota while \texttt{PRO} intentionally offers only $\approx 47\%$ of its 600~req/min entitlement, reflecting unequal demand relative to quota rather than unfairness.
+
+\begin{table}[!htbp]
+\caption{RQ3 Multi-Tenant Noisy-Neighbor Isolation Results}
+\begin{center}
+\setlength{\tabcolsep}{2.5pt}
+\footnotesize
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{Scenario} & \textbf{ST Off/Acc} & \textbf{ST 429\%} & \textbf{PRO Acc} & \textbf{PRO p99} & \textbf{Jain $J$} \\
+\midrule
+A: Baseline & 0.51 / 0.51 & 0.0\% & 4.64 & 42.47~ms & 0.9976 \\
+B: Normal & 0.51 / 0.51 & 0.0\% & 4.53 & 79.35~ms & 0.9964 \\
+C1: Noisy R1 & 35.22 / 0.99 & 97.19\% & 4.64 & 34.40~ms & 0.8844 \\
+C2: Noisy R2 & 35.62 / 0.99 & 97.21\% & 4.65 & 27.10~ms & 0.8844 \\
+C3: Noisy R3 & 35.69 / 0.99 & 97.21\% & 4.70 & 22.57~ms & 0.8862 \\
+\textbf{Noisy Mean} & \textbf{35.51 / 0.99} & \textbf{97.20\%} & \textbf{4.66} & \textbf{28.02~ms} & \textbf{0.8850} \\
+\bottomrule
+\end{tabular}%
+}
+\label{tab:nn}
+\end{center}
+\end{table}
+
+\begin{figure}[!htbp]
+\centerline{\includegraphics[width=\columnwidth]{paper_figures/fig5_nn_throughput.png}}
+\caption{Per-tenant offered vs. accepted throughput under baseline, normal, and noisy-neighbor traffic.}
+\label{fig:nn_tp}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centerline{\includegraphics[width=\columnwidth]{paper_figures/fig6_nn_latency.png}}
+\caption{Well-behaved \texttt{PRO} tenant tail latency (p50, p95, p99) across scenarios.}
+\label{fig:nn_lat}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centerline{\includegraphics[width=0.9\columnwidth]{paper_figures/fig7_jain_fairness.png}}
+\caption{Normalized SLA Jain's Fairness Index across normal and three repeated noisy runs.}
+\label{fig:nn_jain}
+\end{figure}
+
+Container telemetry (Table~\ref{tab:res}, Fig.~\ref{fig:res}) shows \texttt{api-gateway-app} CPU rises from 1.23\% idle to 50.25\%--73.49\% average (144.26\%--361.98\% multi-core peak) under noisy flooding while memory remains bounded at 313.90--355.20~MiB, returning to 0.51\% CPU during recovery. Across C1--C3, \texttt{api-gateway-redis} stays at 4.37\%--5.48\% average CPU and at most 10.80~MiB peak memory, returning to 3.82\% CPU during recovery.
+
+\begin{table}[!htbp]
+\caption{Container Resource Footprint (\texttt{docker stats}, 1~s Interval)}
+\begin{center}
+\setlength{\tabcolsep}{3pt}
+\footnotesize
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Stage} & \textbf{App CPU Avg/Pk (\%)} & \textbf{App Mem (MiB)} & \textbf{Redis CPU (\%)} & \textbf{Redis Mem Avg/Pk (MiB)} \\
+\midrule
+Idle (10~s) & 1.23 / 3.34 & 313.90 & 1.00 & 10.67 / 10.79 \\
+Baseline (A) & 20.80 / 96.91 & 326.25 & 3.25 & 11.02 / 14.98 \\
+Normal (B) & 23.01 / 48.96 & 344.26 & 3.51 & 10.65 / 11.01 \\
+Noisy (C1--C3) & 50.25--73.49 / 361.98 & 336.04--355.20 & 4.37--5.48 & 10.57--10.63 / 10.80 \\
+Recovery (10~s) & 0.51 / 0.58 & 340.07 & 3.82 & 10.74 / 10.79 \\
+\bottomrule
+\end{tabular}%
+}
+\label{tab:res}
+\end{center}
+\end{table}
+
+\begin{figure}[!htbp]
+\centerline{\includegraphics[width=\columnwidth]{paper_figures/fig8_resource_footprint.png}}
+\caption{Gateway and Redis container (a) CPU and (b) memory footprint across lifecycle stages.}
+\label{fig:res}
+\end{figure}
+
+\section{Threats to Validity and Limitations}
+\begin{itemize}
+    \item \textbf{Execution-Order and Warm-Up Confounding:} In RQ2b, scales 100, 10K, and 1M ran sequentially on one container, confounding scale with JVM/pool warm-up. In RQ3, each scenario recreated the container, so cross-scenario tail latency reflects both container cold start and within-run request volume.
+    \item \textbf{Prefix Entropy and Benchmark Scope:} RQ2b's 1M-row database test used 20-character deterministic sequential prefixes and therefore validates B-tree scaling rather than random-prefix collision resistance.
+    \item \textbf{Consistency, Revocation, and Backpressure:} \texttt{LOCAL\_FALLBACK} initializes fresh per-instance Caffeine buckets without deducting prior Redis consumption, permitting temporary burst amplification across $N$-instance clusters or partially consumed quotas (neither was benchmarked in RQ1b). Redis failure during \texttt{revoke()} or concurrent read-revoke races can leave a revoked key cached up to its 60~s TTL, and \texttt{CallerRunsPolicy} runs logging synchronously if the 500-task queue saturates.
+    \item \textbf{Timeout Amplification and Timing Scope:} Compounding 500~ms Redis timeouts across cache-first verification, DB fallback writes, and Bucket4j CAS is hypothesized to drive fault-window latency (per-span tracing was not collected). \texttt{MessageDigest.isEqual()} does not make the full request path timing-invariant; cache hits vs. DB misses remain distinguishable, and single-IP pre-auth throttling does not stop distributed multi-IP probing.
+\end{itemize}
+
+\section{Conclusion and Future Work}
+We evaluated a multi-tenant Spring Boot~4.1.0 API gateway integrating 72-bit prefix-indexed SHA-256 constant-time digest verification, cache-first authentication with bounded per-IP invalid-key throttling, and authoritative per-tenant Bucket4j rate limiting. Under 3000~ms Redis degradation, fail-closed enforces strict zero-leakage rejection at the cost of availability, whereas fail-open and local Caffeine fallback preserve partial continuity at multi-second degraded tail latency rather than normal-path performance; under single-node hard outages, local fallback enforces burst caps locally. Multi-tenant testing confirms that per-tenant token buckets isolate well-behaved \texttt{PRO} acceptance from aggressive \texttt{STARTER} floods. Future work includes circuit-breaker integration, per-span latency tracing, and multi-instance convergence testing.
+
+\balance
+\begin{thebibliography}{00}
+\bibitem{b1} OWASP Foundation, ``OWASP API Security Top 10 -- 2023,'' 2023. [Online]. Available: https://owasp.org/API-Security/editions/2023/en/0x00-header/ (Accessed Dec. 12, 2026).
+\bibitem{b2} T. Kwok, T. Nguyen, and L. Lam, ``A software as a service with multi-tenancy support for an electronic contract management application,'' in \textit{Proc. IEEE Int. Conf. Services Computing (SCC)}, vol. 2, 2008, pp. 179--186, doi: 10.1109/SCC.2008.138.
+\bibitem{b3} S. Walraven, W. De Borger, B. Vanbrabant, B. Lagaisse, D. Van Landuyt, and W. Joosen, ``Adaptive performance isolation middleware for multi-tenant SaaS,'' in \textit{Proc. 8th IEEE/ACM Int. Conf. Utility and Cloud Computing (UCC)}, 2015, pp. 112--121, doi: 10.1109/UCC.2015.27.
+\bibitem{b4} D. Brumley and D. Boneh, ``Remote timing attacks are practical,'' \textit{Comput. Netw.}, vol. 48, no. 5, pp. 701--716, Aug. 2005, doi: 10.1016/j.comnet.2005.01.010.
+\bibitem{b5} B. Raghavan, K. Vishwanath, S. Ramabhadran, K. Yocum, and A. C. Snoeren, ``Cloud control with distributed rate limiting,'' in \textit{Proc. ACM SIGCOMM}, 2007, pp. 337--348, doi: 10.1145/1282380.1282419.
+\bibitem{b6} OWASP Foundation, ``Authentication Cheat Sheet,'' OWASP Cheat Sheet Series. [Online]. Available: https://cheatsheetseries.owasp.org/cheatsheets/Authentication\_Cheat\_Sheet.html (Accessed Dec. 12, 2026).
+\bibitem{b7} Oracle Corporation, ``MessageDigest (Java SE 21 Platform),'' 2023. [Online]. Available: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/security/MessageDigest.html (Accessed Dec. 12, 2026).
+\bibitem{b8} Redis Ltd., ``Redis Documentation (Redis 7),'' [Online]. Available: https://redis.io/docs/latest/ (Accessed Dec. 12, 2026).
+\bibitem{b9} Bucket4j Project, ``Bucket4j Documentation (v8.19.0),'' [Online]. Available: https://bucket4j.com/ (Accessed Dec. 12, 2026).
+\bibitem{b10} Shopify, ``Toxiproxy (v2.9.0),'' [Online]. Available: https://github.com/Shopify/toxiproxy (Accessed Dec. 12, 2026).
+\bibitem{b11} Grafana Labs, ``k6 Load Testing Documentation (v2.2.0),'' [Online]. Available: https://grafana.com/docs/k6/latest/ (Accessed Dec. 12, 2026).
+\bibitem{b12} M. Nottingham and R. Fielding, ``Additional HTTP Status Codes,'' IETF RFC 6585, Apr. 2012.
+\bibitem{b13} R. Jain, D.-M. Chiu, and W. R. Hawe, ``A quantitative measure of fairness and discrimination for resource allocation in shared computer systems,'' Digital Equipment Corp., Tech. Rep. DEC-TR-301, Sep. 1984.
+\end{thebibliography}
+\end{document}

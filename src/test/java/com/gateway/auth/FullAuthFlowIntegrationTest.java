@@ -33,7 +33,7 @@ class FullAuthFlowIntegrationTest extends BaseIntegrationTest {
     void fullFlow_auth_scope_ratelimit() {
         // 1. Create a STARTER key (60 req/min, burst 10)
         ApiKeyCreateRequest createRequest = new ApiKeyCreateRequest();
-        createRequest.setOwnerId(1L);
+        createRequest.setOwnerId(901L);
         createRequest.setTier("STARTER");
         createRequest.setScopes(new String[]{"read"});
 
