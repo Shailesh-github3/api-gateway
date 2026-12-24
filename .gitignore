@@ -95,7 +95,9 @@ rq2b_real_*.csv
 *.synctex.gz
 *.toc
 
-# Local audit backups
+# Local audit backups and research/paper artifacts (kept locally, not pushed)
 archive_v1/
 archive_v2/
 archive_v3/
+research_artifacts/
+corrected_paper/
