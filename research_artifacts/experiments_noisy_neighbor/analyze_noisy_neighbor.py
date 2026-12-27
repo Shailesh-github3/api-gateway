@@ -118,7 +118,7 @@ def main():
         df, dur = parse_k6_per_tenant(os.path.join(RAW_DIR, f"{sc}.json"))
         s_sum = summarize_tenant(df[df["tenant"] == "STARTER"], "STARTER", dur)
         p_sum = summarize_tenant(df[df["tenant"] == "PRO"], "PRO", dur)
-        j_val = jains_index([s_sum["capped_norm_alloc"], p_sum["capped_norm_alloc"]])
+        j_val = jains_index([s_sum["quota_util_ratio"], p_sum["quota_util_ratio"]])
         d_stats = summarize_docker_stats(os.path.join(RAW_DIR, f"{sc}_docker_stats.csv"))
         results[sc] = {"duration_s": round(dur, 2), "STARTER": s_sum, "PRO": p_sum, "jains_fairness": j_val, "docker_stats": d_stats}
 
@@ -151,19 +151,31 @@ def main():
         json.dump(results, f, indent=2)
 
     # Generate 4 figures
-    # Fig 5: Throughput (Offered vs Accepted)
-    fig, ax = plt.subplots(figsize=(5.5, 2.8))
-    labels = ["Baseline\n(No Limiter)", "Normal\nMulti-Tenant", "Noisy\n(Mean 3 Runs)"]
-    s_off = [results["scenario_a_baseline"]["STARTER"]["offered_rps"], results["scenario_b_normal"]["STARTER"]["offered_rps"], np.mean([r["STARTER"]["offered_rps"] for r in noisy_runs])]
-    s_acc = [results["scenario_a_baseline"]["STARTER"]["accepted_rps"], results["scenario_b_normal"]["STARTER"]["accepted_rps"], results["noisy_mean"]["STARTER_accepted_rps_mean"]]
-    p_acc = [results["scenario_a_baseline"]["PRO"]["accepted_rps"], results["scenario_b_normal"]["PRO"]["accepted_rps"], results["noisy_mean"]["PRO_accepted_rps_mean"]]
-    x = np.arange(3)
+    # Fig 5: Throughput (Offered vs Accepted, includes Scenario D)
+    d_path = os.path.join(RAW_DIR, "scenario_d_unthrottled_noisy.json")
+    has_d = os.path.exists(d_path)
+    if has_d:
+        df_d, dur_d = parse_k6_per_tenant(d_path)
+        d_sta = summarize_tenant(df_d[df_d["tenant"] == "STARTER"], "STARTER", dur_d)
+        d_pro = summarize_tenant(df_d[df_d["tenant"] == "PRO"], "PRO", dur_d)
+        labels_f5 = ["Baseline A\n(n=1)", "Normal B\n(n=1)", "Noisy C1–C3\n(Mean 3 Runs)", "Noisy Off D\n(n=1)"]
+        s_off = [results["scenario_a_baseline"]["STARTER"]["offered_rps"], results["scenario_b_normal"]["STARTER"]["offered_rps"], np.mean([r["STARTER"]["offered_rps"] for r in noisy_runs]), d_sta["offered_rps"]]
+        s_acc = [results["scenario_a_baseline"]["STARTER"]["accepted_rps"], results["scenario_b_normal"]["STARTER"]["accepted_rps"], results["noisy_mean"]["STARTER_accepted_rps_mean"], d_sta["accepted_rps"]]
+        p_acc = [results["scenario_a_baseline"]["PRO"]["accepted_rps"], results["scenario_b_normal"]["PRO"]["accepted_rps"], results["noisy_mean"]["PRO_accepted_rps_mean"], d_pro["accepted_rps"]]
+        x5 = np.arange(4)
+    else:
+        labels_f5 = ["Baseline\n(No Limiter)", "Normal\nMulti-Tenant", "Noisy\n(Mean 3 Runs)"]
+        s_off = [results["scenario_a_baseline"]["STARTER"]["offered_rps"], results["scenario_b_normal"]["STARTER"]["offered_rps"], np.mean([r["STARTER"]["offered_rps"] for r in noisy_runs])]
+        s_acc = [results["scenario_a_baseline"]["STARTER"]["accepted_rps"], results["scenario_b_normal"]["STARTER"]["accepted_rps"], results["noisy_mean"]["STARTER_accepted_rps_mean"]]
+        p_acc = [results["scenario_a_baseline"]["PRO"]["accepted_rps"], results["scenario_b_normal"]["PRO"]["accepted_rps"], results["noisy_mean"]["PRO_accepted_rps_mean"]]
+        x5 = np.arange(3)
+    fig, ax = plt.subplots(figsize=(6.0, 2.8))
     w = 0.25
-    ax.bar(x - w, s_off, width=w, label="STARTER Offered", color="#ff9896")
-    ax.bar(x, s_acc, width=w, label="STARTER Accepted (200)", color="#d62728")
-    ax.bar(x + w, p_acc, width=w, label="PRO Accepted (200)", color="#1f77b4")
-    ax.set_xticks(x)
-    ax.set_xticklabels(labels)
+    ax.bar(x5 - w, s_off, width=w, label="STARTER Offered", color="#ff9896")
+    ax.bar(x5, s_acc, width=w, label="STARTER Accepted (200)", color="#d62728")
+    ax.bar(x5 + w, p_acc, width=w, label="PRO Accepted (200)", color="#1f77b4")
+    ax.set_xticks(x5)
+    ax.set_xticklabels(labels_f5)
     ax.set_ylabel("Throughput (req/s)")
     ax.set_title("Per-Tenant Throughput Under Normal and Noisy-Neighbor Traffic")
     ax.grid(True, axis="y", linestyle="--", alpha=0.4)
@@ -172,45 +184,69 @@ def main():
     plt.savefig(os.path.join(FIG_DIR, "fig5_nn_throughput.png"), dpi=300)
     plt.close()
 
-    # Fig 6: PRO p50/p95/p99 latency comparison
-    fig, ax = plt.subplots(figsize=(5.5, 2.8))
-    p50s = [results["scenario_a_baseline"]["PRO"]["p50_ms"], results["scenario_b_normal"]["PRO"]["p50_ms"], np.mean([r["PRO"]["p50_ms"] for r in noisy_runs])]
-    p95s = [results["scenario_a_baseline"]["PRO"]["p95_ms"], results["scenario_b_normal"]["PRO"]["p95_ms"], np.mean([r["PRO"]["p95_ms"] for r in noisy_runs])]
-    p99s = [results["scenario_a_baseline"]["PRO"]["p99_ms"], results["scenario_b_normal"]["PRO"]["p99_ms"], results["noisy_mean"]["PRO_p99_ms_mean"]]
-    ax.bar(x - w, p50s, width=w, label="PRO p50", color="#2ca02c")
-    ax.bar(x, p95s, width=w, label="PRO p95", color="#ff7f0e")
-    ax.bar(x + w, p99s, width=w, label="PRO p99", color="#9467bd")
-    ax.set_xticks(x)
-    ax.set_xticklabels(labels)
+    # Fig 6: PRO p50/p95/p99 latency comparison (includes Scenario D, no clipping)
+    fig, ax = plt.subplots(figsize=(6.0, 2.9))
+    if has_d:
+        labels_f6 = ["Baseline A\n(Limiter Off)", "Normal B\n(Limiter On)", "Noisy C1–C3\n(Mean 3 Runs)", "Noisy Off D\n(Limiter Off, n=1)"]
+        p50s = [results["scenario_a_baseline"]["PRO"]["p50_ms"], results["scenario_b_normal"]["PRO"]["p50_ms"], np.mean([r["PRO"]["p50_ms"] for r in noisy_runs]), d_pro["p50_ms"]]
+        p95s = [results["scenario_a_baseline"]["PRO"]["p95_ms"], results["scenario_b_normal"]["PRO"]["p95_ms"], np.mean([r["PRO"]["p95_ms"] for r in noisy_runs]), d_pro["p95_ms"]]
+        p99s = [results["scenario_a_baseline"]["PRO"]["p99_ms"], results["scenario_b_normal"]["PRO"]["p99_ms"], results["noisy_mean"]["PRO_p99_ms_mean"], d_pro["p99_ms"]]
+        x6 = np.arange(4)
+    else:
+        labels_f6 = ["Baseline\n(No Limiter)", "Normal\nMulti-Tenant", "Noisy\n(Mean 3 Runs)"]
+        p50s = [results["scenario_a_baseline"]["PRO"]["p50_ms"], results["scenario_b_normal"]["PRO"]["p50_ms"], np.mean([r["PRO"]["p50_ms"] for r in noisy_runs])]
+        p95s = [results["scenario_a_baseline"]["PRO"]["p95_ms"], results["scenario_b_normal"]["PRO"]["p95_ms"], np.mean([r["PRO"]["p95_ms"] for r in noisy_runs])]
+        p99s = [results["scenario_a_baseline"]["PRO"]["p99_ms"], results["scenario_b_normal"]["PRO"]["p99_ms"], results["noisy_mean"]["PRO_p99_ms_mean"]]
+        x6 = np.arange(3)
+    b1 = ax.bar(x6 - w, p50s, width=w, label="PRO p50", color="#2ca02c")
+    b2 = ax.bar(x6, p95s, width=w, label="PRO p95", color="#ff7f0e")
+    b3 = ax.bar(x6 + w, p99s, width=w, label="PRO p99", color="#9467bd")
+    for bars in (b1, b2, b3):
+        ax.bar_label(bars, fmt="%.1f", padding=1.5, fontsize=6.5)
+    ax.set_xticks(x6)
+    ax.set_xticklabels(labels_f6)
     ax.set_ylabel("Latency (ms)")
     ax.set_title("Well-Behaved PRO Tenant Tail Latency (p50 / p95 / p99)")
-    ax.set_ylim(0, 38)
+    ax.set_ylim(0, max(p99s) * 1.18)
     ax.grid(True, axis="y", linestyle="--", alpha=0.4)
     ax.legend(loc="upper left", ncol=3, frameon=True)
     plt.tight_layout()
     plt.savefig(os.path.join(FIG_DIR, "fig6_nn_latency.png"), dpi=300)
     plt.close()
 
-    # Fig 7: Jain's Fairness Index
-    fig, ax = plt.subplots(figsize=(4.8, 2.5))
-    j_vals = [results["scenario_b_normal"]["jains_fairness"], results["scenario_c_noisy_run1"]["jains_fairness"], results["scenario_c_noisy_run2"]["jains_fairness"], results["scenario_c_noisy_run3"]["jains_fairness"]]
-    ax.bar(["Normal", "Noisy R1", "Noisy R2", "Noisy R3"], j_vals, width=0.5, color=["#1f77b4", "#2ca02c", "#2ca02c", "#2ca02c"])
+    # Fig 7: Uncapped SLA-normalized Jain's Fairness Index (J_unc, includes A and D)
+    fig, ax = plt.subplots(figsize=(6.0, 2.7))
+    j_labels = ["Base A\n(n=1)", "Normal B\n(n=1)", "Noisy R1", "Noisy R2", "Noisy R3"]
+    j_vals = [results["scenario_a_baseline"]["jains_fairness"], results["scenario_b_normal"]["jains_fairness"], results["scenario_c_noisy_run1"]["jains_fairness"], results["scenario_c_noisy_run2"]["jains_fairness"], results["scenario_c_noisy_run3"]["jains_fairness"]]
+    j_colors = ["#7f7f7f", "#1f77b4", "#2ca02c", "#2ca02c", "#2ca02c"]
+    if has_d:
+        d_junc = jains_index([d_sta["quota_util_ratio"], d_pro["quota_util_ratio"]])
+        j_labels.append("Noisy Off D\n(n=1)")
+        j_vals.append(d_junc)
+        j_colors.append("#d62728")
+    bars_j = ax.bar(j_labels, j_vals, width=0.5, color=j_colors)
+    ax.bar_label(bars_j, fmt="%.4f", padding=1.5, fontsize=6.8)
     ax.set_ylim(0, 1.15)
-    ax.axhline(1.0, color="#111111", linestyle="--", linewidth=1.0, label="Ideal Fairness (1.0)")
-    ax.set_ylabel("Jain's Fairness Index")
-    ax.set_title("Normalized SLA Fairness Across Normal and Noisy Runs")
+    ax.axhline(1.0, color="#111111", linestyle="--", linewidth=1.0, label="Ideal (1.0)")
+    ax.set_ylabel("Uncapped Jain's Index ($J_{unc}$)")
+    ax.set_title("Uncapped SLA Fairness ($J_{unc}$; C1–C3 ~47% PRO demand: 0.464–0.470)", fontsize=8.5)
     ax.grid(True, axis="y", linestyle="--", alpha=0.4)
-    ax.legend(loc="lower right", frameon=True)
+    ax.legend(loc="lower left", frameon=True)
     plt.tight_layout()
     plt.savefig(os.path.join(FIG_DIR, "fig7_jain_fairness.png"), dpi=300)
     plt.close()
 
-    # Fig 8: Docker CPU & Memory
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(6.8, 2.7))
-    stages = ["Idle", "Baseline", "Normal", "Noisy R1", "Recovery"]
+    # Fig 8: Docker CPU & Memory (representative Noisy R1 + Noisy Off D)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.0, 2.8))
+    stages = ["Idle", "Baseline A\n(n=1)", "Normal B\n(n=1)", "Noisy R1", "Recovery"]
     keys = ["idle_stats", "scenario_a_baseline", "scenario_b_normal", "scenario_c_noisy_run1", "recovery_stats"]
+    d_stats_path = os.path.join(RAW_DIR, "scenario_d_unthrottled_noisy_docker_stats.csv")
+    if os.path.exists(d_stats_path):
+        results["scenario_d_stats"] = summarize_docker_stats(d_stats_path)
+        stages = ["Idle", "Baseline A\n(n=1)", "Normal B\n(n=1)", "Noisy R1", "Noisy Off D\n(n=1)", "Recovery"]
+        keys = ["idle_stats", "scenario_a_baseline", "scenario_b_normal", "scenario_c_noisy_run1", "scenario_d_stats", "recovery_stats"]
     def get_stat(k, cont, field):
-        d = results[k] if k in ("idle_stats", "recovery_stats") else results[k]["docker_stats"]
+        d = results[k] if k in ("idle_stats", "recovery_stats", "scenario_d_stats") else results[k]["docker_stats"]
         return d.get(cont, {}).get(field, 0.0)
     sx = np.arange(len(stages))
     ax1.plot(sx, [get_stat(k, "api-gateway-app", "cpu_avg_pct") for k in keys], marker="o", label="Gateway Avg CPU%")
